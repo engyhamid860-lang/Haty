@@ -29,6 +29,7 @@ import {
   deleteRemoteOrder,
   deleteStaffRemote,
   fetchRemoteOrders,
+  fetchRemoteSiteState,
   fetchStaffAccounts,
   formatTimeArabic12h,
   generateOrderId,
@@ -53,6 +54,7 @@ import {
   savePaymentMethods,
   saveProducts,
   saveQuantityOptions,
+  saveRemoteSiteState,
   saveStoreSettings,
   signOutFromSupabase,
   signUpWithSupabase,
@@ -216,6 +218,54 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    const syncRemoteCatalog = async () => {
+      const res = await fetchRemoteSiteState();
+      if (!active || !res.ok) return;
+      const { state } = res;
+      if (state.settings) {
+        setStoreSettings(state.settings);
+        saveStoreSettings(state.settings);
+      }
+      if (state.products && state.products.length > 0) {
+        setProducts(state.products);
+        saveProducts(state.products);
+      }
+      if (state.banners && state.banners.length > 0) {
+        setBanners(state.banners);
+        saveBanners(state.banners);
+      }
+      if (state.categories && state.categories.length > 0) {
+        setCategories(state.categories);
+        saveCategories(state.categories);
+      }
+      if (state.quantities && state.quantities.length > 0) {
+        setQuantityOptions(state.quantities);
+        saveQuantityOptions(state.quantities);
+      }
+      if (state.payment_methods && state.payment_methods.length > 0) {
+        setPaymentMethods(state.payment_methods);
+        savePaymentMethods(state.payment_methods);
+      }
+      if (state.inline_promo) {
+        setInlinePromo(state.inline_promo);
+        saveInlinePromo(state.inline_promo);
+      }
+    };
+    void syncRemoteCatalog();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncRemoteCatalog();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  useEffect(() => {
     return subscribeToSync((type) => {
       if (type === 'orders_updated') {
         const updated = loadOrders();
@@ -368,16 +418,19 @@ export default function App() {
   const handleSaveBanners = (next: BannerSlide[]) => {
     setBanners(next);
     saveBanners(next);
+    void saveRemoteSiteState('banners', next, authSession?.accessToken);
   };
 
   const handleSaveStoreSettings = (next: StoreSettings) => {
     setStoreSettings(next);
     saveStoreSettings(next);
+    void saveRemoteSiteState('settings', next, authSession?.accessToken);
   };
 
   const handleSaveCategories = (next: CategoryItem[]) => {
     setCategories(next);
     saveCategories(next);
+    void saveRemoteSiteState('categories', next, authSession?.accessToken);
     if (selectedCategory !== 'all' && !next.some((c) => c.id === selectedCategory)) {
       setSelectedCategory('all');
     }
@@ -386,16 +439,19 @@ export default function App() {
   const handleSaveQuantityOptions = (next: QuantityOption[]) => {
     setQuantityOptions(next);
     saveQuantityOptions(next);
+    void saveRemoteSiteState('quantities', next, authSession?.accessToken);
   };
 
   const handleSavePaymentMethods = (next: PaymentMethodConfig[]) => {
     setPaymentMethods(next);
     savePaymentMethods(next);
+    void saveRemoteSiteState('payment_methods', next, authSession?.accessToken);
   };
 
   const handleSaveInlinePromo = (next: InlinePromoConfig) => {
     setInlinePromo(next);
     saveInlinePromo(next);
+    void saveRemoteSiteState('inline_promo', next, authSession?.accessToken);
   };
 
   const handleOpenInlinePromo = () => {
@@ -631,6 +687,7 @@ export default function App() {
     setProducts((prev) => {
       const next = [newProduct, ...prev];
       saveProducts(next);
+      void saveRemoteSiteState('products', next, authSession?.accessToken);
       return next;
     });
   };
@@ -639,6 +696,7 @@ export default function App() {
     setProducts((prev) => {
       const next = prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p));
       saveProducts(next);
+      void saveRemoteSiteState('products', next, authSession?.accessToken);
       return next;
     });
   };
@@ -647,6 +705,7 @@ export default function App() {
     setProducts((prev) => {
       const next = prev.map((p) => (p.id === productId ? { ...p, inStock: !p.inStock } : p));
       saveProducts(next);
+      void saveRemoteSiteState('products', next, authSession?.accessToken);
       return next;
     });
   };
@@ -657,6 +716,7 @@ export default function App() {
         p.id === productId ? { ...p, showQuantityOptions: p.showQuantityOptions === false } : p
       );
       saveProducts(next);
+      void saveRemoteSiteState('products', next, authSession?.accessToken);
       return next;
     });
   };
@@ -665,6 +725,7 @@ export default function App() {
     setProducts((prev) => {
       const next = prev.filter((p) => p.id !== productId);
       saveProducts(next);
+      void saveRemoteSiteState('products', next, authSession?.accessToken);
       return next;
     });
   };

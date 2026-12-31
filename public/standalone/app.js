@@ -3,8 +3,8 @@
  * عملة الجنيه المصري (ج.م) · تقييمات خارجية عبر جوجل · متزامنة عبر localStorage + BroadcastChannel.
  */
 const SUPABASE_CONFIG = {
-  url: "https://hsvgxstxcoafddggofed.supabase.co",
-  publishableKey: "sb_publishable_2tYsGxu1iJLKmv1nnEp0Bw_M-50QVHC",
+  url: "https://imfyzdpxawlsreoxjzch.supabase.co",
+  publishableKey: "sb_publishable_-kIB00C1gd_IxrHtZve16A_aPEkWiYx",
 };
 
 const ORDERS_KEY = "hayati_alsheikh_orders_v4";

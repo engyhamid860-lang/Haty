@@ -57,7 +57,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         <div
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          className="relative w-full h-[220px] sm:h-[300px] lg:h-[360px] rounded-[28px] overflow-hidden glass-banner group"
+          className="relative w-full max-w-5xl mx-auto aspect-[16/9] rounded-[24px] sm:rounded-[28px] overflow-hidden glass-banner group"
         >
           {banners.map((slide, idx) => {
             const isActive = idx === currentIndex;

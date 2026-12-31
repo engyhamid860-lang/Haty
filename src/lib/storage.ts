@@ -37,8 +37,8 @@ export const FAVORITES_STORAGE_KEY = 'hayati_alsheikh_favorites_v2';
 export const CART_STORAGE_KEY = 'hayati_alsheikh_cart_v4';
 const SYNC_CHANNEL_NAME = 'hayati_alsheikh_sync';
 
-export const SUPABASE_PROJECT_URL = 'https://hsvgxstxcoafddggofed.supabase.co';
-const SUPABASE_DEFAULT_PUBLISHABLE_KEY = 'sb_publishable_2tYsGxu1iJLKmv1nnEp0Bw_M-50QVHC';
+export const SUPABASE_PROJECT_URL = 'https://imfyzdpxawlsreoxjzch.supabase.co';
+const SUPABASE_DEFAULT_PUBLISHABLE_KEY = 'sb_publishable_-kIB00C1gd_IxrHtZve16A_aPEkWiYx';
 const SUPABASE_URL =
   (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || SUPABASE_PROJECT_URL;
 const SUPABASE_PUBLISHABLE_KEY =
@@ -573,6 +573,125 @@ export async function deleteStaffRemote(id: string, accessToken: string): Promis
     const res = await fetch(`${supabaseBase()}/staff_accounts?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: supabaseHeaders({ Prefer: 'return=minimal' }, accessToken),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export type SiteStateKey =
+  | 'products'
+  | 'banners'
+  | 'settings'
+  | 'categories'
+  | 'quantities'
+  | 'payment_methods'
+  | 'inline_promo';
+
+export interface RemoteSiteState {
+  products?: Product[];
+  banners?: BannerSlide[];
+  settings?: StoreSettings;
+  categories?: CategoryItem[];
+  quantities?: QuantityOption[];
+  payment_methods?: PaymentMethodConfig[];
+  inline_promo?: InlinePromoConfig;
+}
+
+export async function fetchRemoteSiteState(): Promise<{
+  ok: boolean;
+  tableReady: boolean;
+  state: RemoteSiteState;
+}> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, tableReady: false, state: {} };
+  }
+  try {
+    const res = await fetch(`${supabaseBase()}/site_state?select=key,value`, {
+      method: 'GET',
+      headers: supabaseHeaders(),
+      cache: 'no-store',
+    });
+    if (res.status === 404) {
+      return { ok: false, tableReady: false, state: {} };
+    }
+    if (!res.ok) {
+      return { ok: false, tableReady: true, state: {} };
+    }
+    const rows = await res.json();
+    if (!Array.isArray(rows)) {
+      return { ok: false, tableReady: true, state: {} };
+    }
+    const state: RemoteSiteState = {};
+    for (const row of rows) {
+      const k = String(row?.key || '') as SiteStateKey;
+      const v = row?.value;
+      if (k === 'products' && Array.isArray(v)) {
+        state.products = v.map((item: Product) => ({
+          ...item,
+          image: item.image ? normalizeAssetUrl(item.image) : undefined,
+        }));
+      } else if (k === 'banners' && Array.isArray(v)) {
+        state.banners = v.map((slide: BannerSlide) => ({
+          ...slide,
+          image: normalizeAssetUrl(slide.image),
+        }));
+      } else if (k === 'settings' && v && typeof v === 'object') {
+        const s = v as Partial<StoreSettings>;
+        state.settings = {
+          ...DEFAULT_STORE_SETTINGS,
+          ...s,
+          logoImage:
+            typeof s.logoImage === 'string' && s.logoImage.trim()
+              ? normalizeAssetUrl(s.logoImage)
+              : DEFAULT_STORE_SETTINGS.logoImage,
+        };
+      } else if (k === 'categories' && Array.isArray(v)) {
+        state.categories = v.map((cat: CategoryItem) => ({
+          ...cat,
+          iconImage: cat.iconImage ? normalizeAssetUrl(cat.iconImage) : undefined,
+        }));
+      } else if (k === 'quantities' && Array.isArray(v)) {
+        state.quantities = v;
+      } else if (k === 'payment_methods' && Array.isArray(v)) {
+        state.payment_methods = v;
+      } else if (k === 'inline_promo' && v && typeof v === 'object') {
+        const p = v as Partial<InlinePromoConfig>;
+        state.inline_promo = {
+          ...DEFAULT_INLINE_PROMO,
+          ...p,
+          image:
+            typeof p.image === 'string' && p.image.trim()
+              ? normalizeAssetUrl(p.image)
+              : DEFAULT_INLINE_PROMO.image,
+        };
+      }
+    }
+    return { ok: true, tableReady: true, state };
+  } catch {
+    return { ok: false, tableReady: true, state: {} };
+  }
+}
+
+export async function saveRemoteSiteState(
+  key: SiteStateKey,
+  value: unknown,
+  accessToken?: string
+): Promise<boolean> {
+  if (!isSupabaseConfigured || !accessToken) return false;
+  try {
+    const res = await fetch(`${supabaseBase()}/site_state`, {
+      method: 'POST',
+      headers: supabaseHeaders(
+        { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        accessToken
+      ),
+      body: JSON.stringify({
+        key,
+        value,
+        updated_at: new Date().toISOString(),
+      }),
     });
     return res.ok;
   } catch {

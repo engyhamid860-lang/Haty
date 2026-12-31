@@ -1,5 +1,5 @@
 -- حياتي الشيخ — Supabase Database Schema & Row Level Security (RLS)
--- Project: https://hsvgxstxcoafddggofed.supabase.co
+-- Project: https://imfyzdpxawlsreoxjzch.supabase.co
 -- شغّل هذا الملف مرة واحدة داخل Supabase Dashboard → SQL Editor
 
 create table if not exists public.orders (
@@ -143,3 +143,20 @@ insert into public.quantity_options (id, label, extra, sort_order) values
   ('quarter', 'ربع كيلو', 0, 3),
   ('eighth', '1/8 كيلو', -45, 4)
 on conflict (id) do nothing;
+
+-- Cross-device synced storefront state (logo, banners, products, categories, settings, payment methods)
+create table if not exists public.site_state (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_state enable row level security;
+
+drop policy if exists "public_read_site_state" on public.site_state;
+create policy "public_read_site_state" on public.site_state
+  for select using (true);
+
+drop policy if exists "auth_manage_site_state" on public.site_state;
+create policy "auth_manage_site_state" on public.site_state
+  for all to authenticated using (true) with check (true);
