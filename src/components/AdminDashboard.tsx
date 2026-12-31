@@ -342,7 +342,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setBnSubtitle('');
     setBnBadge('جديد');
     setBnCta('اطلب الآن');
-    setBnImage('/src/assets/images/hero_spicy_combo_1798687096711.jpg');
+    setBnImage(`${import.meta.env.BASE_URL}src/assets/images/hero_spicy_combo_1798687096711.jpg`);
     setBnLinkedProduct('');
     setShowBannerForm(true);
   };

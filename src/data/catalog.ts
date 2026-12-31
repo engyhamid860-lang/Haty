@@ -49,7 +49,10 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
   },
 ];
 
-export const HERO_COMBO_IMAGE = '/src/assets/images/hero_spicy_combo_1798687096711.jpg';
+const assetUrl = (path: string) =>
+  `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
+
+export const HERO_COMBO_IMAGE = assetUrl('src/assets/images/hero_spicy_combo_1798687096711.jpg');
 
 export const DEFAULT_CATEGORIES: CategoryItem[] = [
   { id: 'grills', label: 'المشويات', iconKey: 'grills' },
@@ -115,7 +118,7 @@ export const DEFAULT_GOOGLE_REVIEW_URL =
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'حياتي الشيخ',
-  logoImage: '/assets/aistudio/images_334da44e.png',
+  logoImage: assetUrl('assets/aistudio/images_334da44e.png'),
   googleReviewUrl: DEFAULT_GOOGLE_REVIEW_URL,
   whatsappNumber: '01000000000',
   workingHoursEnabled: true,
@@ -144,7 +147,7 @@ export const INITIAL_BANNERS: BannerSlide[] = [
     subtitle: 'شريحتا لحم أنجوس مع جبن شيدر ثلاثي وبصل مكرمل',
     badgeText: 'طازج يومياً',
     ctaText: 'جرّبه الآن',
-    image: '/src/assets/images/food_double_beef_1798687096970.jpg',
+    image: assetUrl('src/assets/images/food_double_beef_1798687096970.jpg'),
     linkedProductId: 'hs-double-beef',
   },
   {
@@ -155,7 +158,7 @@ export const INITIAL_BANNERS: BannerSlide[] = [
     subtitle: 'عجينة مخمرة 48 ساعة مع موزاريلا طازجة وريحان',
     badgeText: 'خصم 15%',
     ctaText: 'اطلبها الآن',
-    image: '/src/assets/images/food_artisan_pizza_1798687098039.jpg',
+    image: assetUrl('src/assets/images/food_artisan_pizza_1798687098039.jpg'),
     linkedProductId: 'hs-pepperoni-pizza',
   },
 ];
@@ -171,7 +174,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       'شريحة لحم أنجوس مشوية على اللهب مع جبن الشيدر الذائب وخس طازج وطماطم ومخلل وصوص حياتي الخاص داخل خبز بريوش بالسمسم.',
     ingredients: 'لحم أنجوس · جبن شيدر · خس طازج · صوص خاص',
-    image: '/src/assets/images/food_cheese_burger_1798687096442.jpg',
+    image: assetUrl('src/assets/images/food_cheese_burger_1798687096442.jpg'),
     inStock: true,
     isPopular: true,
     availableAddons: BURGER_ADDONS,
@@ -186,7 +189,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       'قطعة دجاج مقرمشة متبّلة بتوليفة الفلفل المدخن مع خس مقرمش وطماطم ومخلل وصوص أيولي حار يمنحك قرمشة مثالية ونكهة لا تُنسى.',
     ingredients: 'دجاج مقرمش حار · شيدر · مخلل · صوص سبايسي',
-    image: '/src/assets/images/food_spicy_chicken_1798687096658.jpg',
+    image: assetUrl('src/assets/images/food_spicy_chicken_1798687096658.jpg'),
     inStock: true,
     isSpicy: true,
     isPopular: true,
@@ -202,7 +205,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       'شريحتان من لحم السماش المحمّر بحواف مقرمشة مع ثلاث طبقات جبن شيدر ذائب وبصل مكرمل وصوص مدخن في خبز بريوش دافئ.',
     ingredients: 'شريحتا لحم سماش · شيدر مضاعف · بصل مكرمل',
-    image: '/src/assets/images/food_double_beef_1798687096970.jpg',
+    image: assetUrl('src/assets/images/food_double_beef_1798687096970.jpg'),
     inStock: true,
     isPopular: true,
     availableAddons: BURGER_ADDONS,
@@ -217,7 +220,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       'عجينة مخمّرة ٤٨ ساعة مخبوزة على الحطب مع صلصة طماطم إيطالية وجبن موزاريلا طازج وشرائح بيبروني فاخرة وأوراق ريحان.',
     ingredients: 'موزاريلا طازجة · بيبروني فاخر · ريحان · عجينة حطب',
-    image: '/src/assets/images/food_artisan_pizza_1798687098039.jpg',
+    image: assetUrl('src/assets/images/food_artisan_pizza_1798687098039.jpg'),
     inStock: true,
     isSpicy: true,
     isPopular: true,
@@ -234,7 +237,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     description:
       'أصابع بطاطس ذهبية متبّلة بالأعشاب مغطاة بصوص جبن الشيدر الساخن مع غموس خاص من اختيارك.',
     ingredients: 'بطاطس طازجة · جبن شيدر ذائب · أعشاب',
-    image: '/src/assets/images/food_crispy_fries_1798687097642.jpg',
+    image: assetUrl('src/assets/images/food_crispy_fries_1798687097642.jpg'),
     inStock: true,
     isPopular: true,
     availableAddons: SIDE_ADDONS,

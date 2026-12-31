@@ -39,7 +39,7 @@ export const InstallPromptBanner: React.FC<InstallPromptBannerProps> = ({ storeS
               <X className="w-3.5 h-3.5" />
             </button>
             <img
-              src={storeSettings.logoImage || '/pwa-192x192.png'}
+              src={storeSettings.logoImage || `${import.meta.env.BASE_URL}pwa-192x192.png`}
               alt={storeSettings.storeName}
               className="w-6 h-6 rounded-md object-cover border border-[#D9B372]/45 shrink-0"
             />
