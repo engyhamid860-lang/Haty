@@ -1118,6 +1118,116 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ))}
             </div>
           </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-[#FAF3EC] mb-1">
+              بنرات جاهزة بألوان وشعار الموقع
+            </h2>
+            <p className="text-xs text-[#C9B3AE] mb-4">
+              يمكنك معاينتها أو تحميلها مباشرة أو إضافتها إلى البنر العلوي بضغطة واحدة.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {[
+                {
+                  id: 'tpl-welcome',
+                  file: 'banner_welcome_haty_1798701488396.jpg',
+                  kicker: 'أهلاً بكم',
+                  title: 'مرحباً بكم في',
+                  highlight: 'حياتي الشيخ',
+                  subtitle: 'أشهى المشويات المصرية الطازجة على الفحم يومياً.',
+                  badgeText: 'ترحيب',
+                  ctaText: 'تصفّح القائمة',
+                },
+                {
+                  id: 'tpl-offer',
+                  file: 'banner_special_offer_1798701491270.jpg',
+                  kicker: 'عرض خاص لفترة محدودة',
+                  title: 'صينية العائلة',
+                  highlight: 'المشكّلة',
+                  subtitle: 'كفتة ومشويات وريش مع الأرز والطحينة والخبز الطازج.',
+                  badgeText: 'عرض مميز',
+                  ctaText: 'اطلب العرض',
+                },
+                {
+                  id: 'tpl-hospitality',
+                  file: 'banner_promo_hospitality_1798701490776.jpg',
+                  kicker: 'جودة الضيافة',
+                  title: 'طلب سريع',
+                  highlight: 'وتوصيل ساخن',
+                  subtitle: 'وجباتك محضّرة عند الطلب وتصلك ساخنة حتى باب بيتك.',
+                  badgeText: 'طازج الآن',
+                  ctaText: 'اطلب الآن',
+                },
+                {
+                  id: 'tpl-grills',
+                  file: 'banner_grills_hero_1798701488942.jpg',
+                  kicker: 'على الفحم مباشرة',
+                  title: 'أصالة',
+                  highlight: 'المشويات',
+                  subtitle: 'شيش طاووق وكفتة وريش ضاني متبّلة بخلطة حياتي الخاصة.',
+                  badgeText: 'الأكثر طلباً',
+                  ctaText: 'اطلبها الآن',
+                },
+              ].map((tpl) => {
+                const imgUrl = normalizeAssetUrl(`/src/assets/images/${tpl.file}`);
+                return (
+                  <div
+                    key={tpl.id}
+                    className="rounded-3xl glass-panel overflow-hidden flex flex-col border-[#D9B372]/25"
+                  >
+                    <div className="relative aspect-[16/9] bg-[#1D0709]">
+                      <img
+                        src={imgUrl}
+                        alt={`${tpl.title} ${tpl.highlight}`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-4 flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#FAF3EC] truncate">
+                          {tpl.title} <span className="text-[#D9B372]">{tpl.highlight}</span>
+                        </p>
+                        <p className="text-[11px] text-[#C9B3AE] truncate">{tpl.badgeText}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={imgUrl}
+                          download={tpl.file}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] text-xs font-semibold text-[#FAF3EC]"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>تحميل</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSaveBanners([
+                              ...banners,
+                              {
+                                id: `bn-${Date.now()}`,
+                                kicker: tpl.kicker,
+                                title: tpl.title,
+                                highlight: tpl.highlight,
+                                subtitle: tpl.subtitle,
+                                badgeText: tpl.badgeText,
+                                ctaText: tpl.ctaText,
+                                image: imgUrl,
+                              },
+                            ])
+                          }
+                          className="btn-brand-glow inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-white cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>إضافة للموقع</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
