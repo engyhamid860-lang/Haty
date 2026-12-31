@@ -1,0 +1,6 @@
+{
+  "name": "حياتي الشيخ",
+  "description": "متجر حياتي الشيخ الفاخر للعطور والعود والأزياء والهدايا مع سلة طلبات متكاملة ولوحة تحكم لإدارة الطلبات والمنتجات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

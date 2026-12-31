@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة التحكم — حياتي الشيخ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="navbar-transparent">
+      <div class="container nav-3col">
+        <div class="nav-right">
+          <a href="./index.html" style="font-size:13px;color:var(--gold);">← عرض المتجر</a>
+        </div>
+        <div class="nav-center">
+          <span class="store-title">لوحة <em>التحكم</em></span>
+        </div>
+        <div class="nav-left"></div>
+      </div>
+    </header>
+
+    <main class="container" style="padding: 12px 20px 64px">
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>إجمالي الطلبات</span><strong id="kpi-total">0</strong></div>
+        <div class="kpi-card"><span>إجمالي المبيعات</span><strong id="kpi-sales" style="color:var(--gold)">0 ج.م</strong></div>
+        <div class="kpi-card"><span>طلبات جديدة</span><strong id="kpi-pending" style="color:var(--gold-bright)">0</strong></div>
+        <div class="kpi-card"><span>أصناف القائمة</span><strong id="kpi-items" style="color:#6ce0a0">0</strong></div>
+      </div>
+
+      <div class="admin-panel">
+        <h2 style="font-size:18px;margin-bottom:12px;">إعدادات اسم وأيقونة المحل ورابط تقييمات جوجل</h2>
+        <form id="admin-settings-form" style="display:grid;gap:10px;max-width:520px;">
+          <div class="form-group"><label>اسم المحل</label><input name="storeName" required /></div>
+          <div class="form-group"><label>رابط صورة أيقونة المحل (URL)</label><input name="logoImage" dir="ltr" /></div>
+          <div class="form-group">
+            <label>رابط تقييمات جوجل (Google Reviews)</label>
+            <input name="googleReviewUrl" dir="ltr" placeholder="https://www.google.com/search?q=..." />
+          </div>
+          <button type="submit" class="btn-brand" style="width:fit-content;">حفظ الإعدادات</button>
+        </form>
+      </div>
+
+      <div class="admin-panel">
+        <h2 style="font-size:18px;margin-bottom:12px;">إضافة شريحة للبنر المتحرك</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">يظهر على البنر الصورة فقط مع زر الطلب أسفل اليسار بدون أي نصوص.</p>
+        <form id="admin-banner-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group"><label>نص الزر</label><input name="ctaText" value="اطلب الآن" required /></div>
+          <div class="form-group"><label>رابط الصورة</label><input name="image" dir="ltr" required /></div>
+          <button type="submit" class="btn-brand" style="width:fit-content;">إضافة شريحة</button>
+        </form>
+      </div>
+
+      <div class="admin-panel">
+        <h2 style="font-size:18px;margin-bottom:12px;">تعديل بنر العروض الصغير وسط الطلبات (بعد أول 2 طلبات)</h2>
+        <form id="admin-inline-promo-form" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;"><input type="checkbox" name="enabled" checked /> إظهار البنر</label>
+          <div class="form-group"><label>العنوان</label><input name="title" required /></div>
+          <div class="form-group"><label>النص العلوي</label><input name="kicker" /></div>
+          <div class="form-group"><label>الوصف</label><input name="subtitle" /></div>
+          <div class="form-group"><label>نص الزر</label><input name="ctaText" /></div>
+          <div class="form-group" style="grid-column:1/-1;"><label>رابط الصورة</label><input name="image" dir="ltr" /></div>
+          <button type="submit" class="btn-brand" style="width:fit-content;">حفظ بنر الوسط</button>
+        </form>
+      </div>
+
+      <div class="admin-panel">
+        <h2 style="font-size:18px;margin-bottom:12px;">أزرار الكمية (كيلو / نصف كيلو / ربع كيلو / 1/8 كيلو)</h2>
+        <div id="admin-quantities-list" style="margin-bottom:12px;"></div>
+        <form id="admin-qty-add-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input name="label" required placeholder="اسم جديد (مثال: 2 كيلو)" style="flex:1;min-width:160px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#2a0b0e;color:#faf3ec;" />
+          <input name="extra" type="number" placeholder="فرق السعر" value="0" style="width:110px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#2a0b0e;color:#e8ce9a;" />
+          <button type="submit" class="btn-brand">إضافة زر كمية</button>
+        </form>
+      </div>
+
+      <div class="admin-panel">
+        <h2 style="font-size:18px;margin-bottom:12px;">أيقونات الأقسام أسفل زر البحث (تعديل / إضافة / حذف)</h2>
+        <div id="admin-categories-list" style="margin-bottom:12px;"></div>
+        <form id="admin-cat-add-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input name="label" required placeholder="اسم القسم (مثال: مشويات)" style="flex:1;min-width:150px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#2a0b0e;color:#faf3ec;" />
+          <select name="iconKey" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#2a0b0e;color:#e8ce9a;">
+            <option value="grills">المشويات</option>
+            <option value="meals">الوجبات</option>
+            <option value="plates">الأطباق</option>
+            <option value="tajines">الطواجن</option>
+            <option value="sandwiches">السندوشات</option>
+            <option value="soups">الشورب والسلطات</option>
+            <option value="trays">الصواني</option>
+            <option value="chicken">الفراخ</option>
+            <option value="pigeon">الحمام والموزة</option>
+            <option value="kawarea">الكوارع</option>
+            <option value="waraq">ركن الورق</option>
+          </select>
+          <input name="customImage" dir="ltr" placeholder="رابط صورة مخصصة (اختياري)" style="flex:1;min-width:170px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:#2a0b0e;color:#faf3ec;" />
+          <button type="submit" class="btn-brand">إضافة أيقونة</button>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الطلب</th>
+              <th>العميل</th>
+              <th>الأصناف والتخصيصات</th>
+              <th>الإجمالي</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-body"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

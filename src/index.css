@@ -1,0 +1,406 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --color-obsidian: #160506;
+  --color-espresso: #26090b;
+  --color-card-dark: #2e0c0f;
+  --color-burgundy: #7a1818;
+  --color-burgundy-bright: #9e1f22;
+  --color-burgundy-deep: #4e0c0f;
+  --color-gold: #d9b372;
+  --color-gold-bright: #e8ce9a;
+  --color-spicy: #b82520;
+  --color-cream: #faf3ec;
+  --color-muted-warm: #c9b3ae;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #160506;
+    color: #faf3ec;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #160506;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 82% -4%, rgba(140, 26, 28, 0.38), transparent 65%),
+      radial-gradient(ellipse 55% 42% at 12% 26%, rgba(110, 18, 22, 0.28), transparent 70%),
+      radial-gradient(ellipse 52% 40% at 52% 96%, rgba(217, 179, 114, 0.08), transparent 72%);
+    background-attachment: fixed;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+}
+
+/* Luxury velvet burgundy glassmorphic surfaces matching the official logo */
+.glass-panel {
+  background: linear-gradient(165deg, rgba(64, 18, 20, 0.68) 0%, rgba(30, 8, 10, 0.86) 100%);
+  border: 1px solid rgba(250, 243, 236, 0.11);
+  box-shadow: inset 0 1px 0 rgba(250, 243, 236, 0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.glass-banner {
+  background: linear-gradient(135deg, rgba(78, 20, 22, 0.9) 0%, rgba(28, 7, 9, 0.95) 100%);
+  border: 1px solid rgba(217, 179, 114, 0.22);
+  box-shadow: 0 26px 64px -26px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(250, 243, 236, 0.08);
+}
+
+.btn-brand-glow {
+  background: linear-gradient(135deg, #a62225 0%, #7d1518 55%, #5b0d10 100%);
+  border: 1px solid rgba(217, 179, 114, 0.45);
+  box-shadow: 0 12px 28px -10px rgba(158, 31, 34, 0.72), inset 0 1px 0 rgba(250, 243, 236, 0.2);
+}
+
+.btn-brand-glow:hover {
+  background: linear-gradient(135deg, #ba292d 0%, #8e181c 55%, #691014 100%);
+  border-color: rgba(232, 206, 154, 0.65);
+}
+
+/* Compositor-only animated SVG keyframes */
+@keyframes hs-flame {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1) translateY(0);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(1.1) scaleX(0.94) translateY(-1.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes hs-steam {
+  0% {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+
+@keyframes hs-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes hs-bubble {
+  0% {
+    transform: translateY(8px) scale(0.7);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-18px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes hs-bag-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.2) rotate(-8deg);
+  }
+  70% {
+    transform: scale(0.95) rotate(5deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes hs-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hs-drawer-in {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hs-sheet-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes hs-search-page {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hs-icon-3d-idle {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-2.5deg);
+  }
+}
+
+.anim-flame {
+  transform-origin: center bottom;
+  animation: hs-flame 1.8s ease-in-out infinite;
+}
+
+.anim-steam-1 {
+  animation: hs-steam 2.6s ease-in-out infinite;
+}
+
+.anim-steam-2 {
+  animation: hs-steam 2.6s ease-in-out 0.9s infinite;
+}
+
+.anim-float {
+  animation: hs-float 3.4s ease-in-out infinite;
+}
+
+.anim-icon-3d-idle {
+  animation: hs-icon-3d-idle 4.2s ease-in-out infinite;
+}
+
+.anim-bubble-1 {
+  animation: hs-bubble 2.4s ease-in-out infinite;
+}
+
+.anim-bubble-2 {
+  animation: hs-bubble 2.4s ease-in-out 0.8s infinite;
+}
+
+.anim-bubble-3 {
+  animation: hs-bubble 2.4s ease-in-out 1.5s infinite;
+}
+
+.anim-bag-bump {
+  animation: hs-bag-bump 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.anim-heart-pop {
+  animation: hs-heart-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.anim-fade-up {
+  animation: hs-fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-drawer-in {
+  animation: hs-drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-sheet-up {
+  animation: hs-sheet-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-search-page {
+  animation: hs-search-page 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Royal Arabic calligraphy font for brand wordmark (keeps cursive letters connected) */
+.font-brand {
+  font-family: "Aref Ruqaa", "IBM Plex Sans Arabic", serif;
+}
+
+@keyframes hs-brand-open-close {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes hs-brand-wings {
+  0%, 100% {
+    transform: scaleX(0.3);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 0.95;
+  }
+}
+
+@keyframes hs-splash-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hs-splash-ring {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+@keyframes hs-nav-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.anim-brand-open-close {
+  display: inline-block;
+  transform-origin: center center;
+  animation: hs-brand-open-close 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.anim-brand-wing {
+  display: inline-block;
+  transform-origin: center center;
+  animation: hs-brand-wings 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.anim-splash-bar {
+  transform-origin: right center;
+  animation: hs-splash-bar 2.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-splash-ring {
+  animation: hs-splash-ring 2.2s ease-in-out infinite;
+}
+
+.anim-nav-pop {
+  animation: hs-nav-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Custom warm scrollbar */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-flame,
+  .anim-steam-1,
+  .anim-steam-2,
+  .anim-float,
+  .anim-icon-3d-idle,
+  .anim-bubble-1,
+  .anim-bubble-2,
+  .anim-bubble-3,
+  .anim-bag-bump,
+  .anim-heart-pop,
+  .anim-fade-up,
+  .anim-drawer-in,
+  .anim-sheet-up,
+  .anim-search-page,
+  .anim-brand-open-close,
+  .anim-brand-wing,
+  .anim-splash-bar,
+  .anim-splash-ring,
+  .anim-nav-pop {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .hs-print-overlay,
+  .hs-print-overlay * {
+    visibility: visible;
+  }
+  .hs-print-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+  }
+  .hs-print-sheet {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: 80mm !important;
+    width: 100% !important;
+  }
+  .hs-no-print {
+    display: none !important;
+  }
+}
