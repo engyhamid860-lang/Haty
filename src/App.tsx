@@ -58,6 +58,8 @@ import {
   signUpWithSupabase,
   subscribeToSync,
   toggleStaffActiveRemote,
+  unlockOrderAudio,
+  updateDocumentFavicon,
   updateRemoteOrderDetails,
   updateRemoteOrderStatus,
 } from './lib/storage';
@@ -196,6 +198,22 @@ export default function App() {
   useEffect(() => {
     saveFavorites(favorites);
   }, [favorites]);
+
+  useEffect(() => {
+    updateDocumentFavicon(storeSettings.logoImage);
+  }, [storeSettings.logoImage]);
+
+  useEffect(() => {
+    const unlock = () => {
+      unlockOrderAudio();
+    };
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     return subscribeToSync((type) => {
@@ -617,6 +635,14 @@ export default function App() {
     });
   };
 
+  const handleUpdateProduct = (updatedProduct: Product) => {
+    setProducts((prev) => {
+      const next = prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p));
+      saveProducts(next);
+      return next;
+    });
+  };
+
   const handleToggleProductStock = (productId: string) => {
     setProducts((prev) => {
       const next = prev.map((p) => (p.id === productId ? { ...p, inStock: !p.inStock } : p));
@@ -763,6 +789,7 @@ export default function App() {
               onUpdateOrderStatus={handleUpdateOrderStatus}
               onDeleteOrder={handleDeleteOrder}
               onAddProduct={handleAddProduct}
+              onUpdateProduct={handleUpdateProduct}
               onToggleProductStock={handleToggleProductStock}
               onToggleProductQuantityOptions={handleToggleProductQuantityOptions}
               onDeleteProduct={handleDeleteProduct}

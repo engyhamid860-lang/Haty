@@ -580,6 +580,53 @@ export async function deleteStaffRemote(id: string, accessToken: string): Promis
   }
 }
 
+export function normalizeAssetUrl(url?: string): string {
+  const value = (url || '').trim();
+  if (!value) return '';
+  if (
+    value.startsWith('data:') ||
+    value.startsWith('blob:') ||
+    value.startsWith('http://') ||
+    value.startsWith('https://')
+  ) {
+    return value;
+  }
+  const base = import.meta.env.BASE_URL || '/';
+  if (base !== '/' && value.startsWith(base)) {
+    return value;
+  }
+  if (
+    value.startsWith('/src/assets/') ||
+    value.startsWith('/assets/') ||
+    value.startsWith('/pwa-') ||
+    value.startsWith('/apple-touch-icon')
+  ) {
+    return `${base}${value.replace(/^\/+/, '')}`;
+  }
+  return value;
+}
+
+export function updateDocumentFavicon(logoUrl: string): void {
+  if (typeof document === 'undefined') return;
+  const href = normalizeAssetUrl(logoUrl);
+  if (!href) return;
+  try {
+    let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!icon) {
+      icon = document.createElement('link');
+      icon.rel = 'icon';
+      document.head.appendChild(icon);
+    }
+    icon.href = href;
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) {
+      apple.href = href;
+    }
+  } catch {
+    // ignore DOM icon errors
+  }
+}
+
 export function loadProducts(): Product[] {
   try {
     const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
@@ -588,7 +635,15 @@ export function loadProducts(): Product[] {
       return INITIAL_PRODUCTS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_PRODUCTS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_PRODUCTS;
+    return parsed.map((item: Product) => {
+      const normalized = normalizeAssetUrl(item.image);
+      const fallback = INITIAL_PRODUCTS.find((p) => p.id === item.id)?.image;
+      return {
+        ...item,
+        image: normalized || fallback,
+      };
+    });
   } catch {
     return INITIAL_PRODUCTS;
   }
@@ -598,8 +653,8 @@ export function saveProducts(products: Product[]): void {
   try {
     localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
     safeBroadcast('products_updated');
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('تعذر حفظ المنتجات محلياً (ربما مساحة التخزين ممتلئة):', err);
   }
 }
 
@@ -611,7 +666,11 @@ export function loadBanners(): BannerSlide[] {
       return INITIAL_BANNERS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_BANNERS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_BANNERS;
+    return parsed.map((slide: BannerSlide) => ({
+      ...slide,
+      image: normalizeAssetUrl(slide.image) || INITIAL_BANNERS[0]?.image || '',
+    }));
   } catch {
     return INITIAL_BANNERS;
   }
@@ -621,8 +680,8 @@ export function saveBanners(banners: BannerSlide[]): void {
   try {
     localStorage.setItem(BANNERS_STORAGE_KEY, JSON.stringify(banners));
     safeBroadcast('banners_updated');
-  } catch {
-    // ignore
+  } catch (err) {
+    console.warn('تعذر حفظ البنرات محلياً:', err);
   }
 }
 
@@ -639,7 +698,7 @@ export function loadStoreSettings(): StoreSettings {
         ? parsed.storeName
         : DEFAULT_STORE_SETTINGS.storeName,
       logoImage: typeof parsed?.logoImage === 'string' && parsed.logoImage.trim()
-        ? parsed.logoImage
+        ? normalizeAssetUrl(parsed.logoImage)
         : DEFAULT_STORE_SETTINGS.logoImage,
       googleReviewUrl: typeof parsed?.googleReviewUrl === 'string' && parsed.googleReviewUrl.trim()
         ? parsed.googleReviewUrl
@@ -709,12 +768,14 @@ export function isStoreOpenNow(settings: StoreSettings, now: Date = new Date()):
   return currentMin >= openMin || currentMin < closeMin;
 }
 
-export function saveStoreSettings(settings: StoreSettings): void {
+export function saveStoreSettings(settings: StoreSettings): boolean {
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     safeBroadcast('settings_updated');
-  } catch {
-    // ignore
+    return true;
+  } catch (err) {
+    console.warn('تعذر حفظ الإعدادات محلياً:', err);
+    return false;
   }
 }
 
@@ -726,7 +787,11 @@ export function loadCategories(): CategoryItem[] {
       return DEFAULT_CATEGORIES;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : DEFAULT_CATEGORIES;
+    if (!Array.isArray(parsed)) return DEFAULT_CATEGORIES;
+    return parsed.map((cat: CategoryItem) => ({
+      ...cat,
+      iconImage: cat.iconImage ? normalizeAssetUrl(cat.iconImage) : undefined,
+    }));
   } catch {
     return DEFAULT_CATEGORIES;
   }
@@ -847,7 +912,9 @@ export function loadInlinePromo(): InlinePromoConfig {
       title: typeof parsed?.title === 'string' ? parsed.title : DEFAULT_INLINE_PROMO.title,
       subtitle: typeof parsed?.subtitle === 'string' ? parsed.subtitle : DEFAULT_INLINE_PROMO.subtitle,
       ctaText: typeof parsed?.ctaText === 'string' ? parsed.ctaText : DEFAULT_INLINE_PROMO.ctaText,
-      image: typeof parsed?.image === 'string' && parsed.image.trim() ? parsed.image : DEFAULT_INLINE_PROMO.image,
+      image: typeof parsed?.image === 'string' && parsed.image.trim()
+        ? normalizeAssetUrl(parsed.image)
+        : DEFAULT_INLINE_PROMO.image,
       linkedProductId: typeof parsed?.linkedProductId === 'string' ? parsed.linkedProductId : DEFAULT_INLINE_PROMO.linkedProductId,
     };
   } catch {
@@ -944,25 +1011,102 @@ export function formatWhatsAppUrl(rawPhone: string, message: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
+let sharedAudioCtx: AudioContext | null = null;
+
+function getSharedAudioContext(): AudioContext | null {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
+
+export function unlockOrderAudio(): void {
+  const ctx = getSharedAudioContext();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+    // Silent warm-up buffer to unlock iOS/Android autoplay policies
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // ignore
+  }
+}
+
+function strikeServiceBell(ctx: AudioContext, startTime: number, volume = 0.55): void {
+  // Classic brass counter/kitchen service bell harmonic partials
+  const baseFreq = 1046.5; // C6
+  const partials: Array<{ ratio: number; gain: number; decay: number; type: OscillatorType }> = [
+    { ratio: 1.0, gain: 0.65, decay: 1.35, type: 'sine' },
+    { ratio: 2.0, gain: 0.42, decay: 0.95, type: 'sine' },
+    { ratio: 2.756, gain: 0.34, decay: 0.72, type: 'triangle' },
+    { ratio: 4.07, gain: 0.22, decay: 0.48, type: 'sine' },
+    { ratio: 5.404, gain: 0.14, decay: 0.32, type: 'sine' },
+  ];
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(volume, startTime);
+  master.connect(ctx.destination);
+
+  partials.forEach((p) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = p.type;
+    osc.frequency.setValueAtTime(baseFreq * p.ratio, startTime);
+    g.gain.setValueAtTime(0.0001, startTime);
+    g.gain.linearRampToValueAtTime(p.gain, startTime + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(startTime);
+    osc.stop(startTime + p.decay + 0.05);
+  });
+}
+
 export function playNewOrderChime(): void {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    [587.33, 880].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.14);
-      gain.gain.setValueAtTime(0.001, now + i * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.14 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.14);
-      osc.stop(now + i * 0.14 + 0.5);
-    });
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+
+    const triggerRing = () => {
+      const now = ctx.currentTime + 0.01;
+      // Clear double-ring service bell: ترن! .. ترن!
+      strikeServiceBell(ctx, now, 0.58);
+      strikeServiceBell(ctx, now + 0.32, 0.62);
+    };
+
+    if (ctx.state === 'suspended') {
+      void ctx
+        .resume()
+        .then(triggerRing)
+        .catch(() => {
+          triggerRing();
+        });
+    } else {
+      triggerRing();
+    }
+
+    // Gentle vibration feedback on supported mobile devices
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([160, 100, 220]);
+      } catch {
+        // ignore vibration permission errors
+      }
+    }
   } catch {
     // ignore autoplay blocks
   }

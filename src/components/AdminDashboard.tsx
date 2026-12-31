@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bell,
@@ -13,6 +13,7 @@ import {
   ImagePlus,
   LogOut,
   MessageCircle,
+  Pencil,
   Phone,
   Plus,
   Printer,
@@ -23,6 +24,7 @@ import {
   UserPlus,
   UserX,
   Users,
+  Volume2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -51,6 +53,9 @@ import {
   formatTimeArabic12h,
   formatWhatsAppUrl,
   isStoreOpenNow,
+  normalizeAssetUrl,
+  playNewOrderChime,
+  unlockOrderAudio,
 } from '../lib/storage';
 import { DEFAULT_STORE_SETTINGS } from '../data/catalog';
 import { AnimatedFlameIcon, CategoryFoodSvg, GoogleGIcon } from './AnimatedIcons';
@@ -84,6 +89,7 @@ interface AdminDashboardProps {
   onUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
   onDeleteOrder: (orderId: string) => void;
   onAddProduct: (product: Omit<Product, 'id'>) => void;
+  onUpdateProduct: (product: Product) => void;
   onToggleProductStock: (productId: string) => void;
   onToggleProductQuantityOptions: (productId: string) => void;
   onDeleteProduct: (productId: string) => void;
@@ -167,6 +173,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateOrderStatus,
   onDeleteOrder,
   onAddProduct,
+  onUpdateProduct,
   onToggleProductStock,
   onToggleProductQuantityOptions,
   onDeleteProduct,
@@ -291,13 +298,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [bnLinkedProduct, setBnLinkedProduct] = useState('');
   const [showBannerForm, setShowBannerForm] = useState(false);
 
-  // Add product form state
+  useEffect(() => {
+    setDraftLogo(storeSettings.logoImage);
+  }, [storeSettings.logoImage]);
+
+  // Add / Edit product form state
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<string>('grills');
   const [newPrice, setNewPrice] = useState('');
   const [newUnit, setNewUnit] = useState('وجبة');
+  const [newDescription, setNewDescription] = useState('');
   const [newIngredients, setNewIngredients] = useState('');
+  const [newImage, setNewImage] = useState('');
+  const [newDiscount, setNewDiscount] = useState('');
   const [newSpicy, setNewSpicy] = useState(false);
+  const [newPopular, setNewPopular] = useState(true);
+  const [newInStock, setNewInStock] = useState(true);
 
   const metrics = useMemo(() => {
     const totalSales = orders
@@ -325,13 +342,108 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     });
   }, [orders, searchTerm, statusFilter]);
 
-  const readImageAsDataUrl = (file: File, onDone: (dataUrl: string) => void) => {
+  const readImageAsDataUrl = (
+    file: File,
+    onDone: (dataUrl: string) => void,
+    options?: { maxSize?: number; quality?: number }
+  ) => {
     if (!file.type.startsWith('image/')) return;
+    const maxSize = options?.maxSize ?? 900;
+    const quality = options?.quality ?? 0.82;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') onDone(reader.result);
+      if (typeof reader.result !== 'string') return;
+      const rawDataUrl = reader.result;
+      // Skip resizing SVGs or tiny files
+      if (file.type === 'image/svg+xml' || file.size < 45 * 1024) {
+        onDone(rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+          const targetW = Math.max(1, Math.round(img.width * scale));
+          const targetH = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            onDone(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          let compressed = canvas.toDataURL(outputType, quality);
+          // Fallback to JPEG if PNG stays too large for localStorage
+          if (outputType === 'image/png' && compressed.length > 260_000) {
+            compressed = canvas.toDataURL('image/jpeg', quality);
+          }
+          onDone(compressed);
+        } catch {
+          onDone(rawDataUrl);
+        }
+      };
+      img.onerror = () => onDone(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
+  };
+
+  const applyLogoImmediately = (nextLogo: string) => {
+    const cleanLogo = nextLogo.trim() || DEFAULT_STORE_SETTINGS.logoImage;
+    setDraftLogo(cleanLogo);
+    onSaveStoreSettings({
+      storeName: draftStoreName.trim() || storeSettings.storeName || 'حياتي الشيخ',
+      logoImage: cleanLogo,
+      googleReviewUrl:
+        draftGoogleReviewUrl.trim() ||
+        storeSettings.googleReviewUrl ||
+        DEFAULT_STORE_SETTINGS.googleReviewUrl,
+      whatsappNumber: draftWhatsappNumber.trim(),
+      workingHoursEnabled: draftWorkingHoursEnabled,
+      openingTime: draftOpeningTime || DEFAULT_STORE_SETTINGS.openingTime,
+      closingTime: draftClosingTime || DEFAULT_STORE_SETTINGS.closingTime,
+      closedMessage:
+        draftClosedMessage.trim() || DEFAULT_STORE_SETTINGS.closedMessage,
+    });
+    setSettingsSaved(true);
+    window.setTimeout(() => setSettingsSaved(false), 2400);
+  };
+
+  const openNewProductModal = () => {
+    setEditingProduct(null);
+    setNewName('');
+    setNewCategory(categories[0]?.id || 'grills');
+    setNewPrice('');
+    setNewUnit('وجبة');
+    setNewDescription('');
+    setNewIngredients('');
+    setNewImage('');
+    setNewDiscount('');
+    setNewSpicy(false);
+    setNewPopular(true);
+    setNewInStock(true);
+    setNewShowQtyOptions(true);
+    setShowAddProduct(true);
+  };
+
+  const openEditProductModal = (product: Product) => {
+    setEditingProduct(product);
+    setNewName(product.name);
+    setNewCategory(product.category);
+    setNewPrice(String(product.price));
+    setNewUnit(product.unit || 'وجبة');
+    setNewDescription(product.description || '');
+    setNewIngredients(product.ingredients || '');
+    setNewImage(product.image ? normalizeAssetUrl(product.image) : '');
+    setNewDiscount(product.discountPercent ? String(product.discountPercent) : '');
+    setNewSpicy(Boolean(product.isSpicy));
+    setNewPopular(Boolean(product.isPopular));
+    setNewInStock(product.inStock !== false);
+    setNewShowQtyOptions(product.showQuantityOptions !== false);
+    setShowAddProduct(true);
   };
 
   const openNewBanner = () => {
@@ -415,27 +527,68 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       CATEGORY_LABELS[newCategory] ||
       newCategory;
 
-    onAddProduct({
-      name: newName.trim(),
-      category: newCategory,
-      categoryLabel: chosenCatLabel,
-      price: Math.round(price),
-      unit: newUnit.trim() || 'وجبة',
-      description: 'وجبة طازجة محضّرة عند الطلب في مطبخ حياتي الشيخ.',
-      ingredients: newIngredients.trim() || 'مكونات طازجة يومياً · صوص حياتي',
-      inStock: true,
-      isSpicy: newSpicy,
-      isPopular: true,
-      showQuantityOptions: newShowQtyOptions,
-      isDrinkIllustration: false,
-      availableAddons: [
-        { id: 'cheese', label: 'إضافة جبن شيدر', price: 25 },
-        { id: 'sauce', label: 'صوص حياتي الخاص', price: 15 },
-      ],
-    });
+    const discountNum = Number(newDiscount);
+    const discountPercent =
+      Number.isFinite(discountNum) && discountNum > 0 && discountNum < 100
+        ? Math.round(discountNum)
+        : undefined;
+
+    const cleanImage = newImage.trim() ? normalizeAssetUrl(newImage.trim()) : undefined;
+
+    if (editingProduct) {
+      onUpdateProduct({
+        ...editingProduct,
+        name: newName.trim(),
+        category: newCategory,
+        categoryLabel: chosenCatLabel,
+        price: Math.round(price),
+        unit: newUnit.trim() || 'وجبة',
+        description:
+          newDescription.trim() ||
+          editingProduct.description ||
+          'وجبة طازجة محضّرة عند الطلب في مطبخ حياتي الشيخ.',
+        ingredients:
+          newIngredients.trim() ||
+          editingProduct.ingredients ||
+          'مكونات طازجة يومياً · صوص حياتي',
+        image: cleanImage,
+        inStock: newInStock,
+        isSpicy: newSpicy,
+        isPopular: newPopular,
+        discountPercent,
+        showQuantityOptions: newShowQtyOptions,
+      });
+    } else {
+      onAddProduct({
+        name: newName.trim(),
+        category: newCategory,
+        categoryLabel: chosenCatLabel,
+        price: Math.round(price),
+        unit: newUnit.trim() || 'وجبة',
+        description:
+          newDescription.trim() || 'وجبة طازجة محضّرة عند الطلب في مطبخ حياتي الشيخ.',
+        ingredients: newIngredients.trim() || 'مكونات طازجة يومياً · صوص حياتي',
+        image: cleanImage,
+        inStock: newInStock,
+        isSpicy: newSpicy,
+        isPopular: newPopular,
+        discountPercent,
+        showQuantityOptions: newShowQtyOptions,
+        isDrinkIllustration: false,
+        availableAddons: [
+          { id: 'cheese', label: 'إضافة جبن شيدر', price: 25 },
+          { id: 'sauce', label: 'صوص حياتي الخاص', price: 15 },
+        ],
+      });
+    }
+
+    setEditingProduct(null);
     setNewName('');
     setNewPrice('');
+    setNewDescription('');
     setNewIngredients('');
+    setNewImage('');
+    setNewDiscount('');
     setNewSpicy(false);
     setShowAddProduct(false);
   };
@@ -534,6 +687,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             type="button"
             onClick={() => {
+              unlockOrderAudio();
               if (
                 !soundEnabled &&
                 typeof Notification !== 'undefined' &&
@@ -551,6 +705,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             {soundEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              unlockOrderAudio();
+              playNewOrderChime();
+            }}
+            title="تجربة صوت الجرس"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-white/[0.07] border border-[#D9B372]/35 hover:bg-[#D9B372]/20 text-xs font-semibold text-[#E8CE9A] cursor-pointer"
+          >
+            <Volume2 className="w-4 h-4" />
+            <span className="hidden sm:inline">تجربة الجرس</span>
           </button>
           <button
             type="button"
@@ -583,7 +749,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {activeTab === 'products' && (
             <button
               type="button"
-              onClick={() => setShowAddProduct(true)}
+              onClick={openNewProductModal}
               className="btn-brand-glow inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1481,14 +1647,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) readImageAsDataUrl(file, setDraftLogo);
+                    if (file) {
+                      readImageAsDataUrl(
+                        file,
+                        (dataUrl) => applyLogoImmediately(dataUrl),
+                        { maxSize: 256, quality: 0.85 }
+                      );
+                    }
+                    e.target.value = '';
                   }}
                 />
               </label>
               {draftLogo && draftLogo !== DEFAULT_STORE_SETTINGS.logoImage && (
                 <button
                   type="button"
-                  onClick={() => setDraftLogo(DEFAULT_STORE_SETTINGS.logoImage)}
+                  onClick={() => applyLogoImmediately(DEFAULT_STORE_SETTINGS.logoImage)}
                   className="text-xs text-[#FF948A] hover:underline w-fit cursor-pointer"
                 >
                   استعادة الشعار الرسمي
@@ -1695,11 +1868,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 const qtyShown = product.showQuantityOptions !== false;
                 return (
                 <tr key={product.id} className="hover:bg-white/[0.03]">
-                  <td className="py-3.5 px-4 font-semibold text-[#FAF3EC]">
-                    {product.name}{' '}
-                    {product.isSpicy && (
-                      <span className="text-[11px] text-[#FF7B6B] font-medium">· حار</span>
-                    )}
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-3 min-w-[200px]">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#2A0B0E] border border-[#D9B372]/30 shrink-0 flex items-center justify-center">
+                        {product.image ? (
+                          <img
+                            src={normalizeAssetUrl(product.image)}
+                            alt={product.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImagePlus className="w-5 h-5 text-[#A98F89]" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#FAF3EC] truncate">
+                          {product.name}{' '}
+                          {product.isSpicy && (
+                            <span className="text-[11px] text-[#FF7B6B] font-medium">· حار</span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[#A98F89] truncate max-w-[220px]">
+                          {product.unit}
+                          {product.discountPercent ? ` · خصم ${product.discountPercent}%` : ''}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="py-3.5 px-4 text-[#DFCCC5]">{product.categoryLabel}</td>
                   <td className="py-3.5 px-4 font-bold text-[#D9B372] tabular-nums">
@@ -1732,14 +1927,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                   </td>
                   <td className="py-3.5 px-4 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onDeleteProduct(product.id)}
-                      aria-label={`حذف ${product.name}`}
-                      className="w-9 h-9 rounded-full hover:bg-[#C93B2B]/20 text-[#DFCCC5] hover:text-[#FF8578] inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditProductModal(product)}
+                        aria-label={`تعديل ${product.name}`}
+                        title="تعديل الصنف والصورة"
+                        className="w-9 h-9 rounded-full hover:bg-[#D9B372]/20 text-[#E8CE9A] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteProduct(product.id)}
+                        aria-label={`حذف ${product.name}`}
+                        className="w-9 h-9 rounded-full hover:bg-[#C93B2B]/20 text-[#DFCCC5] hover:text-[#FF8578] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
                 );
@@ -2280,28 +2486,93 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* Add Product Modal */}
+      {/* Add / Edit Product Modal */}
       {showAddProduct && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-          onClick={() => setShowAddProduct(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto"
+          onClick={() => {
+            setEditingProduct(null);
+            setShowAddProduct(false);
+          }}
         >
           <form
             onSubmit={handleCreateProduct}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl glass-panel p-6 space-y-4 anim-fade-up"
+            className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl glass-panel p-6 space-y-4 anim-fade-up my-auto"
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <h3 className="text-xl font-bold text-[#FAF3EC]">إضافة صنف جديد</h3>
+              <h3 className="text-xl font-bold text-[#FAF3EC]">
+                {editingProduct ? 'تعديل الصنف' : 'إضافة صنف جديد'}
+              </h3>
               <button
                 type="button"
-                onClick={() => setShowAddProduct(false)}
+                onClick={() => {
+                  setEditingProduct(null);
+                  setShowAddProduct(false);
+                }}
                 className="w-9 h-9 rounded-full bg-white/[0.07] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Product image preview + upload from device + URL */}
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden border border-[#D9B372]/45 bg-[#2A0B0E] flex items-center justify-center shrink-0">
+                {newImage ? (
+                  <img
+                    src={normalizeAssetUrl(newImage)}
+                    alt="معاينة صورة الصنف"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus className="w-7 h-7 text-[#A98F89]" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0 space-y-2">
+                <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.08] border border-white/[0.14] hover:bg-white/[0.14] text-xs font-semibold text-white cursor-pointer">
+                  <ImagePlus className="w-4 h-4 text-[#D9B372]" />
+                  <span>رفع صورة الصنف من الجهاز</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        readImageAsDataUrl(f, setNewImage, { maxSize: 800, quality: 0.8 });
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {newImage && (
+                  <button
+                    type="button"
+                    onClick={() => setNewImage('')}
+                    className="block text-[11px] text-[#FF948A] hover:underline cursor-pointer"
+                  >
+                    إزالة الصورة
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#E6D6CF] mb-1">
+                أو رابط صورة الصنف (URL)
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={newImage}
+                onChange={(e) => setNewImage(e.target.value)}
+                placeholder="https://example.com/item.jpg"
+                className="w-full px-3.5 py-2 rounded-2xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
+              />
             </div>
 
             <div>
@@ -2340,8 +2611,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   required
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
-                  placeholder="28"
+                  placeholder="165"
                   className="w-full px-4 py-2.5 rounded-2xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-white tabular-nums focus:outline-none focus:border-[#D9B372]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#E6D6CF] mb-1">الوحدة</label>
+                <input
+                  type="text"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value)}
+                  placeholder="وجبة / ساندوتش"
+                  className="w-full px-3.5 py-2 rounded-2xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-white focus:outline-none focus:border-[#D9B372]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#E6D6CF] mb-1">خصم % (اختياري)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={newDiscount}
+                  onChange={(e) => setNewDiscount(e.target.value)}
+                  placeholder="0"
+                  className="w-full px-3.5 py-2 rounded-2xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-white tabular-nums focus:outline-none focus:border-[#D9B372]"
                 />
               </div>
             </div>
@@ -2357,12 +2653,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#E6D6CF] mb-1">الوصف</label>
+              <textarea
+                rows={2}
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="وصف مختصر للصنف..."
+                className="w-full px-4 py-2 rounded-2xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-white focus:outline-none focus:border-[#D9B372] resize-none"
+              />
+            </div>
+
+            <label className="flex items-center justify-between cursor-pointer text-sm text-[#E8E1D9]">
+              <span>متوفر للطلب حالياً</span>
+              <input
+                type="checkbox"
+                checked={newInStock}
+                onChange={(e) => setNewInStock(e.target.checked)}
+                className="accent-[#D9B372] w-4 h-4"
+              />
+            </label>
+
             <label className="flex items-center justify-between cursor-pointer text-sm text-[#E8E1D9]">
               <span>وجبة حارة (إظهار شارة حار)</span>
               <input
                 type="checkbox"
                 checked={newSpicy}
                 onChange={(e) => setNewSpicy(e.target.checked)}
+                className="accent-[#D9B372] w-4 h-4"
+              />
+            </label>
+
+            <label className="flex items-center justify-between cursor-pointer text-sm text-[#E8E1D9]">
+              <span>الأكثر طلباً</span>
+              <input
+                type="checkbox"
+                checked={newPopular}
+                onChange={(e) => setNewPopular(e.target.checked)}
                 className="accent-[#D9B372] w-4 h-4"
               />
             </label>
@@ -2381,7 +2708,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               type="submit"
               className="btn-brand-glow w-full py-3 rounded-full text-sm font-bold text-white cursor-pointer"
             >
-              حفظ وإضافة للقائمة
+              {editingProduct ? 'حفظ التعديلات' : 'حفظ وإضافة للقائمة'}
             </button>
           </form>
         </div>

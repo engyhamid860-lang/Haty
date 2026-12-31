@@ -10,6 +10,7 @@ import {
   Printer,
   RefreshCw,
   Search,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -19,7 +20,13 @@ import {
   OrderStatus,
   StoreSettings,
 } from '../types';
-import { formatArabicDate, formatCurrency, formatWhatsAppUrl } from '../lib/storage';
+import {
+  formatArabicDate,
+  formatCurrency,
+  formatWhatsAppUrl,
+  playNewOrderChime,
+  unlockOrderAudio,
+} from '../lib/storage';
 import { ReceiptPrintModal } from './ReceiptPrintModal';
 
 interface StaffPortalProps {
@@ -147,7 +154,10 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onToggleSound}
+            onClick={() => {
+              unlockOrderAudio();
+              onToggleSound();
+            }}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
               soundEnabled
                 ? 'bg-[#D9B372]/20 border-[#D9B372]/50 text-[#E8CE9A]'
@@ -156,6 +166,19 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({
           >
             {soundEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
             <span>{soundEnabled ? 'التنبيه مفعّل' : 'التنبيه صامت'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              unlockOrderAudio();
+              playNewOrderChime();
+            }}
+            title="تجربة صوت الجرس"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/[0.06] border border-[#D9B372]/35 hover:bg-[#D9B372]/20 text-xs font-semibold text-[#E8CE9A] cursor-pointer"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>تجربة الجرس</span>
           </button>
 
           <button
