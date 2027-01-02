@@ -9,7 +9,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { ORDER_STATUS_META, OrderStatus, PaymentMethodConfig, TrackedOrder } from '../types';
+import { ORDER_STATUS_META, OrderStatus, TrackedOrder, getFulfillmentLabel } from '../types';
 import {
   formatArabicDate,
   formatCurrency,
@@ -20,7 +20,6 @@ import {
 interface OrderTrackingModalProps {
   isOpen: boolean;
   initialOrderId?: string;
-  paymentMethods: PaymentMethodConfig[];
   onClose: () => void;
 }
 
@@ -34,7 +33,6 @@ const STEPS: { key: OrderStatus; label: string; icon: React.ReactNode }[] = [
 export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   isOpen,
   initialOrderId,
-  paymentMethods,
   onClose,
 }) => {
   const [orderInput, setOrderInput] = useState('');
@@ -83,10 +81,6 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         STEPS.findIndex((s) => s.key === tracked.status)
       )
     : -1;
-
-  const paymentLabel = (id: string) =>
-    paymentMethods.find((m) => m.id === id)?.label ||
-    (id === 'cod' ? 'الكاشير' : id === 'instapay' ? 'إنستا باي' : id === 'vodafone_cash' ? 'فودافون كاش' : 'حساب بنكي');
 
   return (
     <div
@@ -226,8 +220,8 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   </div>
                 ))}
                 <div className="pt-2 border-t border-white/[0.08] flex justify-between text-[11px] text-[#C9B3AE]">
-                  <span>طريقة الدفع</span>
-                  <span className="text-[#FAF3EC]">{paymentLabel(tracked.paymentMethod)}</span>
+                  <span>طريقة الاستلام</span>
+                  <span className="text-[#FAF3EC]">{getFulfillmentLabel(tracked.paymentMethod)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm text-[#E8CE9A]">
                   <span>الإجمالي</span>

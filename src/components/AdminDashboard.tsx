@@ -20,12 +20,12 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Truck,
   UserCheck,
   UserPlus,
   UserX,
   Users,
   Volume2,
-  Wallet,
   X,
 } from 'lucide-react';
 import {
@@ -38,13 +38,13 @@ import {
   ORDER_STATUS_META,
   Order,
   OrderStatus,
-  PaymentIconKey,
-  PaymentMethodConfig,
   Product,
   ProductCategory,
   QuantityOption,
   StaffMember,
   StoreSettings,
+  extractGuestCountLabel,
+  getFulfillmentLabel,
 } from '../types';
 import {
   exportOrdersToCsv,
@@ -60,7 +60,7 @@ import {
 import { DEFAULT_STORE_SETTINGS } from '../data/catalog';
 import { AnimatedFlameIcon, CategoryFoodSvg, GoogleGIcon } from './AnimatedIcons';
 import { ReceiptPrintModal } from './ReceiptPrintModal';
-import { PaymentMethodIcon } from './PaymentMethodIcon';
+import { QrCodeGenerator } from './QrCodeGenerator';
 
 interface AdminDashboardProps {
   session: AuthSession;
@@ -96,22 +96,12 @@ interface AdminDashboardProps {
   onSaveBanners: (banners: BannerSlide[]) => void;
   onSaveCategories: (categories: CategoryItem[]) => void;
   onSaveQuantityOptions: (options: QuantityOption[]) => void;
-  paymentMethods: PaymentMethodConfig[];
-  onSavePaymentMethods: (methods: PaymentMethodConfig[]) => void;
   onSaveInlinePromo: (promo: InlinePromoConfig) => void;
   onSaveStoreSettings: (settings: StoreSettings) => void;
   onBackToStore: () => void;
 }
 
-type AdminTab = 'orders' | 'staff' | 'payments' | 'banners' | 'categories' | 'quantities' | 'settings' | 'products' | 'files';
-
-const PAYMENT_ICON_OPTIONS: { key: PaymentIconKey; label: string }[] = [
-  { key: 'cashier', label: 'الكاشير' },
-  { key: 'instapay', label: 'إنستا باي' },
-  { key: 'bank', label: 'حساب بنكي' },
-  { key: 'vodafone', label: 'فودافون كاش' },
-  { key: 'card', label: 'بطاقة بنكية' },
-];
+type AdminTab = 'orders' | 'staff' | 'banners' | 'categories' | 'quantities' | 'settings' | 'products' | 'qr' | 'files';
 
 const ICON_PRESETS: { key: CategoryIconKey; label: string }[] = [
   { key: 'grills', label: 'المشويات' },
@@ -180,8 +170,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSaveBanners,
   onSaveCategories,
   onSaveQuantityOptions,
-  paymentMethods,
-  onSavePaymentMethods,
   onSaveInlinePromo,
   onSaveStoreSettings,
   onBackToStore,
@@ -192,13 +180,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
   const [showAddProduct, setShowAddProduct] = useState(false);
-
-  // Payment method creation state
-  const [newPayLabel, setNewPayLabel] = useState('');
-  const [newPayIcon, setNewPayIcon] = useState<PaymentIconKey>('vodafone');
-  const [newPayAccount, setNewPayAccount] = useState('');
-  const [newPayHolder, setNewPayHolder] = useState('');
-  const [newPayInstructions, setNewPayInstructions] = useState('');
   const [newShowQtyOptions, setNewShowQtyOptions] = useState(true);
 
   // Staff creation state
@@ -271,6 +252,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [draftOpeningTime, setDraftOpeningTime] = useState(storeSettings.openingTime);
   const [draftClosingTime, setDraftClosingTime] = useState(storeSettings.closingTime);
   const [draftClosedMessage, setDraftClosedMessage] = useState(storeSettings.closedMessage);
+  const [draftFreeShippingThreshold, setDraftFreeShippingThreshold] = useState(
+    String(storeSettings.freeShippingThreshold)
+  );
+  const [draftShippingFee, setDraftShippingFee] = useState(String(storeSettings.shippingFee));
   const [settingsSaved, setSettingsSaved] = useState(false);
 
   // Inline promo banner draft state
@@ -407,6 +392,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       closingTime: draftClosingTime || DEFAULT_STORE_SETTINGS.closingTime,
       closedMessage:
         draftClosedMessage.trim() || DEFAULT_STORE_SETTINGS.closedMessage,
+      freeShippingThreshold:
+        Number.isFinite(Number(draftFreeShippingThreshold)) &&
+        Number(draftFreeShippingThreshold) >= 0 &&
+        draftFreeShippingThreshold.trim() !== ''
+          ? Math.round(Number(draftFreeShippingThreshold))
+          : storeSettings.freeShippingThreshold,
+      shippingFee:
+        Number.isFinite(Number(draftShippingFee)) &&
+        Number(draftShippingFee) >= 0 &&
+        draftShippingFee.trim() !== ''
+          ? Math.round(Number(draftShippingFee))
+          : storeSettings.shippingFee,
     });
     setSettingsSaved(true);
     window.setTimeout(() => setSettingsSaved(false), 2400);
@@ -512,6 +509,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       closingTime: draftClosingTime || DEFAULT_STORE_SETTINGS.closingTime,
       closedMessage:
         draftClosedMessage.trim() || DEFAULT_STORE_SETTINGS.closedMessage,
+      freeShippingThreshold:
+        Number.isFinite(Number(draftFreeShippingThreshold)) &&
+        Number(draftFreeShippingThreshold) >= 0 &&
+        draftFreeShippingThreshold.trim() !== ''
+          ? Math.round(Number(draftFreeShippingThreshold))
+          : DEFAULT_STORE_SETTINGS.freeShippingThreshold,
+      shippingFee:
+        Number.isFinite(Number(draftShippingFee)) &&
+        Number(draftShippingFee) >= 0 &&
+        draftShippingFee.trim() !== ''
+          ? Math.round(Number(draftShippingFee))
+          : DEFAULT_STORE_SETTINGS.shippingFee,
     });
     setSettingsSaved(true);
     window.setTimeout(() => setSettingsSaved(false), 2400);
@@ -801,12 +810,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           [
             ['orders', `الطلبات (${orders.length})`],
             ['staff', `الاستاف (${staffAccounts.length})`],
-            ['payments', `طرق الدفع (${paymentMethods.length})`],
             ['banners', `البنرات (${banners.length})`],
             ['categories', `الأيقونات (${categories.length})`],
             ['quantities', `الكمية (${quantityOptions.length})`],
             ['settings', 'الإعدادات وتقييم جوجل'],
             ['products', `القائمة (${products.length})`],
+            ['qr', 'الباركود (QR)'],
             ['files', 'الملفات الأربعة'],
           ] as const
         ).map(([key, label]) => (
@@ -887,7 +896,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <td className="py-3.5 px-4">
                           <div className="font-semibold text-[#FAF3EC]">{order.customerName}</div>
                           <div className="text-xs text-[#C9B3AE] tabular-nums" dir="ltr">
-                            {order.phone} · {order.city}
+                            {order.phone}
+                          </div>
+                          <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D9B372]/15 border border-[#D9B372]/35 text-[10px] font-bold text-[#E8CE9A]">
+                            <span>{getFulfillmentLabel(order.paymentMethod)}</span>
+                            {extractGuestCountLabel(order) && (
+                              <span>· {extractGuestCountLabel(order)}</span>
+                            )}
+                            {(order.paymentMethod === 'delivery' || order.paymentMethod === 'cod') &&
+                              order.city && <span>· {order.city}</span>}
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-xs text-[#E6D6CF] max-w-[260px]">
@@ -1047,7 +1064,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => setDraftPromo({ ...draftPromo, linkedProductId: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
                 >
-                  <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
+                  {!products.some((p) => p.id === 'hs-family-tray') && (
+                    <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
+                  )}
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -1510,224 +1529,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* Editable Payment Methods Tab */}
-      {activeTab === 'payments' && (
-        <div className="space-y-6 max-w-3xl">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newPayLabel.trim()) return;
-              onSavePaymentMethods([
-                ...paymentMethods,
-                {
-                  id: `pay-${Date.now()}`,
-                  label: newPayLabel.trim(),
-                  iconKey: newPayIcon,
-                  accountInfo: newPayAccount.trim(),
-                  accountHolder: newPayHolder.trim(),
-                  instructions: newPayInstructions.trim(),
-                  enabled: true,
-                },
-              ]);
-              setNewPayLabel('');
-              setNewPayAccount('');
-              setNewPayHolder('');
-              setNewPayInstructions('');
-            }}
-            className="rounded-3xl glass-panel p-5 sm:p-6 space-y-4 border-[#D9B372]/30"
-          >
-            <div>
-              <h2 className="text-lg font-bold text-[#FAF3EC] flex items-center gap-2">
-                <Wallet className="w-5 h-5 text-[#D9B372]" />
-                <span>إضافة طريقة دفع أو حساب جديد</span>
-              </h2>
-              <p className="text-xs text-[#C9B3AE] mt-1">
-                أضف حسابات الكاشير، إنستا باي، الحساب البنكي، فودافون كاش أو أي محفظة إلكترونية أخرى.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-[#E6D6CF] mb-1">اسم طريقة الدفع *</label>
-                <input
-                  required
-                  value={newPayLabel}
-                  onChange={(e) => setNewPayLabel(e.target.value)}
-                  placeholder="مثال: فودافون كاش 2"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.12] text-sm text-white focus:outline-none focus:border-[#D9B372]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-[#E6D6CF] mb-1">الأيقونة</label>
-                <select
-                  value={newPayIcon}
-                  onChange={(e) => setNewPayIcon(e.target.value as PaymentIconKey)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.12] text-sm text-white focus:outline-none focus:border-[#D9B372]"
-                >
-                  {PAYMENT_ICON_OPTIONS.map((opt) => (
-                    <option key={opt.key} value={opt.key} className="bg-[#23080B]">
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-[#E6D6CF] mb-1">رقم الحساب / المحفظة</label>
-                <input
-                  dir="ltr"
-                  value={newPayAccount}
-                  onChange={(e) => setNewPayAccount(e.target.value)}
-                  placeholder="010xxxxxxxx / user@instapay / IBAN"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.12] text-sm text-right text-white focus:outline-none focus:border-[#D9B372]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-[#E6D6CF] mb-1">اسم صاحب الحساب (اختياري)</label>
-                <input
-                  value={newPayHolder}
-                  onChange={(e) => setNewPayHolder(e.target.value)}
-                  placeholder="اسم صاحب الحساب أو المحل"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.12] text-sm text-white focus:outline-none focus:border-[#D9B372]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs text-[#E6D6CF] mb-1">تعليمات للعميل (اختياري)</label>
-              <input
-                value={newPayInstructions}
-                onChange={(e) => setNewPayInstructions(e.target.value)}
-                placeholder="مثال: اكتب رقم العملية في خانة الملاحظات"
-                className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.12] text-sm text-white focus:outline-none focus:border-[#D9B372]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn-brand-glow inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold text-white cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>إضافة حساب دفع</span>
-            </button>
-          </form>
-
-          <div className="space-y-3">
-            {paymentMethods.map((method) => (
-              <div key={method.id} className="rounded-2xl glass-panel p-4 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-xl bg-[#2A0B0E] border border-[#D9B372]/35 flex items-center justify-center shrink-0 text-[#E8CE9A]">
-                      <PaymentMethodIcon iconKey={method.iconKey} className="w-5 h-5" />
-                    </div>
-                    <input
-                      value={method.label}
-                      onChange={(e) =>
-                        onSavePaymentMethods(
-                          paymentMethods.map((m) =>
-                            m.id === method.id ? { ...m, label: e.target.value } : m
-                          )
-                        )
-                      }
-                      aria-label="اسم طريقة الدفع"
-                      className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-sm font-semibold text-white focus:outline-none focus:border-[#D9B372]"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onSavePaymentMethods(
-                          paymentMethods.map((m) =>
-                            m.id === method.id ? { ...m, enabled: !m.enabled } : m
-                          )
-                        )
-                      }
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
-                        method.enabled
-                          ? 'bg-[#1B8A4E]/22 border-[#6CE0A0]/40 text-[#6CE0A0]'
-                          : 'bg-white/[0.05] border-white/[0.12] text-[#A98F89]'
-                      }`}
-                    >
-                      {method.enabled ? 'مفعّل' : 'مخفي'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={paymentMethods.length <= 1}
-                      onClick={() =>
-                        onSavePaymentMethods(paymentMethods.filter((m) => m.id !== method.id))
-                      }
-                      aria-label={`حذف ${method.label}`}
-                      className="w-8 h-8 rounded-full bg-[#C93B2B]/15 hover:bg-[#C93B2B]/35 text-[#FF8578] disabled:opacity-35 inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <select
-                    value={method.iconKey}
-                    onChange={(e) =>
-                      onSavePaymentMethods(
-                        paymentMethods.map((m) =>
-                          m.id === method.id
-                            ? { ...m, iconKey: e.target.value as PaymentIconKey }
-                            : m
-                        )
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
-                  >
-                    {PAYMENT_ICON_OPTIONS.map((opt) => (
-                      <option key={opt.key} value={opt.key} className="bg-[#23080B]">
-                        أيقونة: {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    dir="ltr"
-                    value={method.accountInfo}
-                    placeholder="رقم الحساب / المحفظة"
-                    onChange={(e) =>
-                      onSavePaymentMethods(
-                        paymentMethods.map((m) =>
-                          m.id === method.id ? { ...m, accountInfo: e.target.value } : m
-                        )
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-right text-[#E8CE9A] focus:outline-none focus:border-[#D9B372]"
-                  />
-                  <input
-                    value={method.accountHolder || ''}
-                    placeholder="اسم صاحب الحساب"
-                    onChange={(e) =>
-                      onSavePaymentMethods(
-                        paymentMethods.map((m) =>
-                          m.id === method.id ? { ...m, accountHolder: e.target.value } : m
-                        )
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
-                  />
-                </div>
-                <input
-                  value={method.instructions || ''}
-                  placeholder="تعليمات للعميل..."
-                  onChange={(e) =>
-                    onSavePaymentMethods(
-                      paymentMethods.map((m) =>
-                        m.id === method.id ? { ...m, instructions: e.target.value } : m
-                      )
-                    )
-                  }
-                  className="w-full px-3 py-1.5 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-[#DFCCC5] focus:outline-none focus:border-[#D9B372]"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Store Logo & Name Settings Tab */}
       {activeTab === 'settings' && (
         <form
@@ -1855,6 +1656,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   openingTime: draftOpeningTime,
                   closingTime: draftClosingTime,
                   closedMessage: draftClosedMessage,
+                  freeShippingThreshold: Number(draftFreeShippingThreshold) || 0,
+                  shippingFee: Number(draftShippingFee) || 0,
                 });
                 return (
                   <span
@@ -1927,6 +1730,70 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
             <p className="text-[11px] text-[#A98F89]">
               يتم الحساب بتوقيت القاهرة ويدعم الفترات الليلية (مثلاً من 12:00 م حتى 2:00 ص).
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-black/25 border border-[#D9B372]/25 p-4 space-y-3.5">
+            <div className="flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#D9B372]" />
+              <span className="text-sm font-bold text-[#FAF3EC]">التوصيل المجاني ورسوم التوصيل</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#C9B3AE] mb-1">
+                  مبلغ الحصول على التوصيل المجاني (ج.م)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  dir="ltr"
+                  value={draftFreeShippingThreshold}
+                  onChange={(e) => setDraftFreeShippingThreshold(e.target.value)}
+                  placeholder="500"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-right text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372] tabular-nums"
+                />
+                <span className="block text-[10px] text-[#A98F89] mt-1">
+                  ضع 0 لإلغاء شرط التوصيل المجاني.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#C9B3AE] mb-1">
+                  رسوم التوصيل (ج.م)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="1"
+                  dir="ltr"
+                  value={draftShippingFee}
+                  onChange={(e) => setDraftShippingFee(e.target.value)}
+                  placeholder="35"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-sm text-right text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372] tabular-nums"
+                />
+                <span className="block text-[10px] text-[#A98F89] mt-1">
+                  ضع 0 لجعل التوصيل مجانياً لكل الطلبات.
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#E8CE9A]">
+              {(() => {
+                const feeVal = Math.max(0, Math.round(Number(draftShippingFee) || 0));
+                const thresholdVal = Math.max(
+                  0,
+                  Math.round(Number(draftFreeShippingThreshold) || 0)
+                );
+                if (feeVal === 0) {
+                  return 'سيظهر للعميل: التوصيل مجاني لجميع الطلبات حالياً.';
+                }
+                if (thresholdVal === 0) {
+                  return `سيظهر للعميل: رسوم التوصيل ثابتة (${formatCurrency(feeVal)}).`;
+                }
+                return `سيظهر للعميل: توصيل مجاني عند الطلب بقيمة ${formatCurrency(thresholdVal)} أو أكثر (وإلا الرسوم ${formatCurrency(feeVal)}).`;
+              })()}
             </p>
           </div>
 
@@ -2074,6 +1941,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Standalone 4 Files Tab */}
+      {activeTab === 'qr' && (
+        <QrCodeGenerator storeSettings={storeSettings} />
+      )}
+
       {activeTab === 'files' && (
         <div className="rounded-3xl glass-panel p-6 sm:p-8">
           <h2 className="text-xl font-bold text-[#FAF3EC] mb-2">
@@ -2380,11 +2251,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-[#C9B3AE]">العنوان</span>
-                <span className="text-[#FAF3EC] text-left">
-                  {selectedOrder.city} — {selectedOrder.address}
+                <span className="text-[#C9B3AE]">طريقة الاستلام</span>
+                <span className="text-[#E8CE9A] font-bold">
+                  {getFulfillmentLabel(selectedOrder.paymentMethod)}
                 </span>
               </div>
+              {extractGuestCountLabel(selectedOrder) && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-[#C9B3AE]">عدد الأفراد</span>
+                  <span className="text-[#6CE0A0] font-bold">
+                    {extractGuestCountLabel(selectedOrder)}
+                  </span>
+                </div>
+              )}
+              {(selectedOrder.paymentMethod === 'delivery' || selectedOrder.paymentMethod === 'cod') && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-[#C9B3AE]">العنوان</span>
+                  <span className="text-[#FAF3EC] text-left">
+                    {selectedOrder.city} — {selectedOrder.address}
+                  </span>
+                </div>
+              )}
               {selectedOrder.notes && (
                 <div className="pt-2 border-t border-white/[0.08]">
                   <span className="block text-xs text-[#C9B3AE] mb-1">ملاحظات العميل</span>
@@ -2585,7 +2472,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
               >
                 <option value="">بدون ربط</option>
-                <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
+                {!products.some((p) => p.id === 'hs-family-tray') && (
+                  <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
+                )}
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

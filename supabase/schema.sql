@@ -8,7 +8,7 @@ create table if not exists public.orders (
   phone text not null,
   city text not null,
   address text not null,
-  payment_method text not null default 'cod' check (payment_method in ('cod', 'card', 'bank_transfer')),
+  payment_method text not null default 'delivery',
   notes text not null default '',
   items jsonb not null default '[]'::jsonb,
   subtotal numeric(10, 2) not null check (subtotal >= 0),

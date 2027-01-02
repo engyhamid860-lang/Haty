@@ -19,6 +19,8 @@ import {
   Order,
   OrderStatus,
   StoreSettings,
+  extractGuestCountLabel,
+  getFulfillmentLabel,
 } from '../types';
 import {
   formatArabicDate,
@@ -297,9 +299,17 @@ export const StaffPortal: React.FC<StaffPortalProps> = ({
                       {order.phone}
                     </span>
                   </div>
-                  <p className="text-xs text-[#C9B3AE]">
-                    {order.city} — {order.address}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D9B372]/18 border border-[#D9B372]/40 text-[#E8CE9A]">
+                      {getFulfillmentLabel(order.paymentMethod)}
+                      {extractGuestCountLabel(order) && ` · ${extractGuestCountLabel(order)}`}
+                    </span>
+                    <span className="text-xs text-[#C9B3AE] text-left truncate">
+                      {order.paymentMethod === 'dine_in' || order.paymentMethod === 'takeaway'
+                        ? order.address
+                        : `${order.city} — ${order.address}`}
+                    </span>
+                  </div>
                   {order.notes && (
                     <p className="text-xs text-[#E8CE9A] pt-1 border-t border-white/[0.06]">
                       ملاحظات: {order.notes}

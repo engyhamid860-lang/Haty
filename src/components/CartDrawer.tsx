@@ -1,23 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, Copy, Minus, Plus, Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Minus, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import {
   CartItem,
-  FLAT_SHIPPING_FEE,
-  FREE_SHIPPING_THRESHOLD,
+  FULFILLMENT_META,
+  FulfillmentMethod,
   Order,
-  PaymentMethod,
-  PaymentMethodConfig,
   SIZE_META,
   StoreSettings,
+  extractGuestCountLabel,
+  formatGuestCount,
+  getFulfillmentLabel,
 } from '../types';
 import { formatCurrency, formatTimeArabic12h } from '../lib/storage';
 import { AnimatedBagIcon, SignatureDrinkIllustration } from './AnimatedIcons';
-import { PaymentMethodIcon } from './PaymentMethodIcon';
+import { Fulfillment3DIcon } from './Fulfillment3DIcon';
 
 interface CartDrawerProps {
   isOpen: boolean;
   items: CartItem[];
-  paymentMethods: PaymentMethodConfig[];
   storeSettings: StoreSettings;
   storeOpen: boolean;
   onStoreClosedClick?: () => void;
@@ -30,7 +30,7 @@ interface CartDrawerProps {
     phone: string;
     city: string;
     address: string;
-    paymentMethod: PaymentMethod;
+    paymentMethod: FulfillmentMethod;
     notes: string;
   }) => Promise<Order>;
 }
@@ -40,7 +40,6 @@ type DrawerStep = 'cart' | 'checkout' | 'confirmed';
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   items,
-  paymentMethods,
   storeSettings,
   storeOpen,
   onStoreClosedClick,
@@ -50,16 +49,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onTrackOrder,
   onSubmitOrder,
 }) => {
-  const activeMethods = paymentMethods.filter((m) => m.enabled);
   const [step, setStep] = useState<DrawerStep>('cart');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    activeMethods[0]?.id || 'cod'
-  );
-  const [copiedAccount, setCopiedAccount] = useState(false);
+  const [fulfillmentMethod, setFulfillmentMethod] = useState<FulfillmentMethod>('delivery');
+  const [guestCount, setGuestCount] = useState<number>(2);
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,12 +68,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const dragMovedRef = useRef(false);
 
   useEffect(() => {
-    if (activeMethods.length > 0 && !activeMethods.some((m) => m.id === paymentMethod)) {
-      setPaymentMethod(activeMethods[0].id);
-    }
-  }, [activeMethods, paymentMethod]);
-
-  useEffect(() => {
     if (!isOpen) {
       setDragY(0);
       setIsDragging(false);
@@ -88,23 +78,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const selectedMethodObj = activeMethods.find((m) => m.id === paymentMethod);
-
-  const handleCopyAccount = async (val: string) => {
-    try {
-      await navigator.clipboard.writeText(val);
-      setCopiedAccount(true);
-      window.setTimeout(() => setCopiedAccount(false), 1800);
-    } catch {
-      // ignore
-    }
-  };
-
+  const isDelivery = fulfillmentMethod === 'delivery';
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const freeThreshold = storeSettings.freeShippingThreshold;
+  const flatFee = storeSettings.shippingFee;
   const shippingFee =
-    items.length === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+    !isDelivery ||
+    items.length === 0 ||
+    flatFee === 0 ||
+    (freeThreshold > 0 && subtotal >= freeThreshold)
+      ? 0
+      : flatFee;
   const total = subtotal + shippingFee;
-  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const remainingForFree = freeThreshold > 0 ? Math.max(0, freeThreshold - subtotal) : 0;
 
   const handleClose = () => {
     setDragY(0);
@@ -180,12 +166,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setFormError('يرجى إدخال رقم جوال صحيح.');
       return;
     }
-    if (city.trim().length < 2) {
+    if (isDelivery && city.trim().length < 2) {
       setFormError('يرجى إدخال المدينة.');
       return;
     }
-    if (address.trim().length < 5) {
+    if (isDelivery && address.trim().length < 5) {
       setFormError('يرجى إدخال عنوان التوصيل.');
+      return;
+    }
+
+    const safeGuestCount = Math.max(1, Math.min(50, Math.round(guestCount || 1)));
+    const isTable = fulfillmentMethod === 'takeaway';
+    if (isTable && (!Number.isFinite(safeGuestCount) || safeGuestCount < 1)) {
+      setFormError('يرجى تحديد عدد الأفراد.');
       return;
     }
 
@@ -194,9 +187,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       const order = await onSubmitOrder({
         customerName: customerName.trim(),
         phone: phone.trim(),
-        city: city.trim(),
-        address: address.trim(),
-        paymentMethod,
+        city: isDelivery
+          ? city.trim()
+          : isTable
+          ? `سفره`
+          : FULFILLMENT_META[fulfillmentMethod].label,
+        address: isDelivery
+          ? address.trim()
+          : isTable
+          ? `عدد الأفراد: ${formatGuestCount(safeGuestCount)}`
+          : FULFILLMENT_META[fulfillmentMethod].description,
+        paymentMethod: fulfillmentMethod,
         notes: notes.trim(),
       });
       setConfirmedOrder(order);
@@ -307,9 +308,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <span className="text-[#FAF3EC] font-medium">{confirmedOrder.customerName}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#C9B3AE]">المدينة</span>
-                  <span className="text-[#FAF3EC] font-medium">{confirmedOrder.city}</span>
+                  <span className="text-[#C9B3AE]">طريقة الاستلام</span>
+                  <span className="text-[#FAF3EC] font-medium">
+                    {getFulfillmentLabel(confirmedOrder.paymentMethod)}
+                  </span>
                 </div>
+                {confirmedOrder.paymentMethod === 'takeaway' &&
+                  extractGuestCountLabel(confirmedOrder) && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#C9B3AE]">عدد الأفراد</span>
+                      <span className="text-[#E8CE9A] font-bold">
+                        {extractGuestCountLabel(confirmedOrder)}
+                      </span>
+                    </div>
+                  )}
+                {confirmedOrder.paymentMethod === 'delivery' && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#C9B3AE]">المدينة</span>
+                    <span className="text-[#FAF3EC] font-medium">{confirmedOrder.city}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between pt-2 border-t border-[#FAF3EC]/[0.09]">
                   <span className="font-bold text-[#FAF3EC]">الإجمالي</span>
                   <span className="font-bold text-[#E8CE9A] tabular-nums">
@@ -393,108 +411,146 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-[110px_1fr] gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#E6D6CF] mb-1">
-                    المدينة *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="القاهرة"
-                    className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-[#FAF3EC]/[0.12] text-xs text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#E6D6CF] mb-1">
-                    عنوان التوصيل *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="الحي، الشارع، رقم الشقة"
-                    className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-[#FAF3EC]/[0.12] text-xs text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
-                  />
-                </div>
-              </div>
-
               <div>
                 <span className="block text-[11px] font-semibold text-[#E6D6CF] mb-1.5">
-                  طريقة الدفع
+                  طريقة استلام الطلب
                 </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {activeMethods.map((method) => {
-                    const active = paymentMethod === method.id;
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'dine_in', label: 'من المحل' },
+                      { id: 'takeaway', label: 'سفره' },
+                      { id: 'delivery', label: 'توصيل' },
+                    ] as const
+                  ).map(({ id, label }) => {
+                    const active = fulfillmentMethod === id;
                     return (
                       <button
-                        key={method.id}
+                        key={id}
                         type="button"
                         onClick={() => {
-                          setPaymentMethod(method.id);
-                          setCopiedAccount(false);
+                          setFulfillmentMethod(id);
+                          setFormError('');
                         }}
-                        className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
+                        className={`flex flex-col items-center justify-center gap-1 px-1.5 py-2.5 rounded-2xl text-[11px] font-bold border transition-all duration-200 cursor-pointer ${
                           active
-                            ? 'bg-[#D9B372]/22 border-[#D9B372] text-[#FAF3EC]'
-                            : 'bg-[#2A0B0E] border-[#FAF3EC]/[0.11] text-[#DFCCC5] hover:border-white/25'
+                            ? 'bg-gradient-to-b from-[#D9B372]/28 to-[#7A1818]/45 border-[#D9B372] text-[#FAF3EC] shadow-lg scale-[1.02]'
+                            : 'bg-[#2A0B0E] border-[#FAF3EC]/[0.11] text-[#DFCCC5] hover:border-[#D9B372]/45'
                         }`}
                       >
-                        <PaymentMethodIcon iconKey={method.iconKey} className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{method.label}</span>
+                        <Fulfillment3DIcon
+                          method={id}
+                          className={`w-11 h-11 transition-transform duration-200 ${
+                            active ? 'scale-105' : 'opacity-90'
+                          }`}
+                        />
+                        <span>{label}</span>
                       </button>
                     );
                   })}
                 </div>
-
-                {selectedMethodObj &&
-                  (selectedMethodObj.accountInfo || selectedMethodObj.instructions) && (
-                    <div className="mt-2 rounded-xl bg-black/30 border border-[#D9B372]/28 p-2.5 text-[11px] space-y-1">
-                      {selectedMethodObj.accountInfo && (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            {selectedMethodObj.accountHolder && (
-                              <span className="block text-[10px] text-[#C9B3AE]">
-                                {selectedMethodObj.accountHolder}
-                              </span>
-                            )}
-                            <span
-                              className="font-bold text-[#E8CE9A] tabular-nums select-all break-all"
-                              dir="ltr"
-                            >
-                              {selectedMethodObj.accountInfo}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyAccount(selectedMethodObj.accountInfo)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D9B372]/20 text-[#E8CE9A] text-[10px] font-bold shrink-0 cursor-pointer"
-                          >
-                            {copiedAccount ? (
-                              <>
-                                <Check className="w-3 h-3 text-[#6CE0A0]" />
-                                <span>تم</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3" />
-                                <span>نسخ</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
-                      {selectedMethodObj.instructions && (
-                        <p className="text-[10px] text-[#C9B3AE] leading-relaxed">
-                          {selectedMethodObj.instructions}
-                        </p>
-                      )}
+                {fulfillmentMethod === 'dine_in' && (
+                  <p className="mt-1.5 text-[10px] text-[#6CE0A0] font-medium">
+                    استلام الطلب من المحل — بدون رسوم توصيل.
+                  </p>
+                )}
+                {fulfillmentMethod === 'takeaway' && (
+                  <div className="mt-2 rounded-2xl bg-black/30 border border-[#D9B372]/35 p-3 space-y-2.5 anim-fade-up">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#E8CE9A]">
+                        <Users className="w-3.5 h-3.5" />
+                        <span>عدد الأفراد للسفره *</span>
+                      </span>
+                      <div className="inline-flex items-center gap-1.5 bg-[#2A0B0E] border border-[#D9B372]/35 rounded-full p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setGuestCount((prev) => Math.max(1, prev - 1))}
+                          aria-label="تقليل عدد الأفراد"
+                          className="w-6 h-6 rounded-full hover:bg-white/[0.1] inline-flex items-center justify-center text-[#FAF3EC] cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={50}
+                          dir="ltr"
+                          aria-label="عدد الأفراد"
+                          value={guestCount}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            if (Number.isFinite(val)) {
+                              setGuestCount(Math.max(1, Math.min(50, val)));
+                            }
+                          }}
+                          className="w-9 bg-transparent text-center text-xs font-bold text-[#FAF3EC] tabular-nums focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setGuestCount((prev) => Math.min(50, prev + 1))}
+                          aria-label="زيادة عدد الأفراد"
+                          className="w-6 h-6 rounded-full hover:bg-white/[0.1] inline-flex items-center justify-center text-[#FAF3EC] cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                  )}
+
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1">
+                        {[2, 4, 6, 8].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setGuestCount(n)}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer transition-colors ${
+                              guestCount === n
+                                ? 'bg-[#D9B372] text-[#240608] border-[#D9B372]'
+                                : 'bg-white/[0.06] text-[#DFCCC5] border-white/[0.1] hover:border-[#D9B372]/50'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-[10px] text-[#6CE0A0] font-semibold">
+                        {formatGuestCount(guestCount)} · بدون توصيل
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {isDelivery && (
+                <div className="grid grid-cols-[110px_1fr] gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#E6D6CF] mb-1">
+                      المدينة *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="القاهرة"
+                      className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-[#FAF3EC]/[0.12] text-xs text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#E6D6CF] mb-1">
+                      عنوان التوصيل *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="الحي، الشارع، رقم الشقة"
+                      className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-[#FAF3EC]/[0.12] text-xs text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#E6D6CF] mb-1">
@@ -504,7 +560,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="بدون بصل / رقم عملية التحويل..."
+                  placeholder="بدون بصل / ملاحظات التجهيز..."
                   className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-[#FAF3EC]/[0.12] text-xs text-[#FAF3EC] placeholder:text-[#A98F89] focus:outline-none focus:border-[#D9B372]"
                 />
               </div>
@@ -549,11 +605,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
           ) : (
             <div className="space-y-3.5">
-              <div className="px-4 py-2.5 rounded-2xl bg-[#D9B372]/12 border border-[#D9B372]/30 text-xs text-[#E8CE9A]">
-                {remainingForFree === 0
-                  ? 'طلبك مؤهل للتوصيل المجاني السريع.'
-                  : `أضف ${formatCurrency(remainingForFree)} للحصول على توصيل مجاني.`}
-              </div>
+              {isDelivery && (flatFee === 0 || freeThreshold > 0) && (
+                <div className="px-4 py-2.5 rounded-2xl bg-[#D9B372]/12 border border-[#D9B372]/30 text-xs text-[#E8CE9A]">
+                  {flatFee === 0
+                    ? 'التوصيل مجاني لجميع الطلبات حالياً.'
+                    : remainingForFree === 0
+                    ? 'طلبك مؤهل للتوصيل المجاني السريع.'
+                    : `أضف ${formatCurrency(remainingForFree)} للحصول على توصيل مجاني.`}
+                </div>
+              )}
 
               {items.map((item) => (
                 <div
@@ -635,10 +695,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <span>
                 فرعي: <strong className="text-[#FAF3EC] tabular-nums">{formatCurrency(subtotal)}</strong>
                 {' · '}
-                توصيل:{' '}
-                <strong className="text-[#FAF3EC] tabular-nums">
-                  {shippingFee === 0 ? 'مجاني' : formatCurrency(shippingFee)}
-                </strong>
+                {isDelivery ? (
+                  <>
+                    توصيل:{' '}
+                    <strong className="text-[#FAF3EC] tabular-nums">
+                      {shippingFee === 0 ? 'مجاني' : formatCurrency(shippingFee)}
+                    </strong>
+                  </>
+                ) : (
+                  <strong className="text-[#6CE0A0]">
+                    {FULFILLMENT_META[fulfillmentMethod].label}
+                  </strong>
+                )}
               </span>
               <span className="text-sm font-bold text-[#E8CE9A] tabular-nums">
                 {formatCurrency(total)}

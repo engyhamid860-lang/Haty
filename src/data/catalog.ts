@@ -133,6 +133,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   openingTime: '12:00',
   closingTime: '02:00',
   closedMessage: 'المحل مغلق حالياً، نستقبل الطلبات خلال مواعيد العمل.',
+  freeShippingThreshold: 500,
+  shippingFee: 35,
 };
 
 export const INITIAL_BANNERS: BannerSlide[] = [
@@ -297,7 +299,7 @@ export const INITIAL_ORDERS: Order[] = [
     phone: '01012345678',
     city: 'القاهرة',
     address: 'التجمع الخامس، شارع التسعين الشمالي، شقة 6',
-    paymentMethod: 'cod',
+    paymentMethod: 'delivery',
     notes: 'طحينة إضافية مع الطلب',
     items: [
       {

@@ -7,13 +7,10 @@ import {
   BannerSlide,
   CartItem,
   CategoryItem,
-  FLAT_SHIPPING_FEE,
-  FREE_SHIPPING_THRESHOLD,
+  FulfillmentMethod,
   InlinePromoConfig,
   Order,
   OrderStatus,
-  PaymentMethod,
-  PaymentMethodConfig,
   Product,
   ProductCategory,
   QuantityOption,
@@ -41,7 +38,6 @@ import {
   loadFavorites,
   loadInlinePromo,
   loadOrders,
-  loadPaymentMethods,
   loadProducts,
   loadQuantityOptions,
   loadStoreSettings,
@@ -52,7 +48,6 @@ import {
   saveFavorites,
   saveInlinePromo,
   saveOrders,
-  savePaymentMethods,
   saveProducts,
   saveQuantityOptions,
   saveRemoteSiteState,
@@ -112,9 +107,6 @@ export default function App() {
   const [categories, setCategories] = useState<CategoryItem[]>(() => loadCategories());
   const [quantityOptions, setQuantityOptions] = useState<QuantityOption[]>(() =>
     loadQuantityOptions()
-  );
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(() =>
-    loadPaymentMethods()
   );
   const [inlinePromo, setInlinePromo] = useState<InlinePromoConfig>(() => loadInlinePromo());
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
@@ -250,10 +242,6 @@ export default function App() {
         setQuantityOptions(state.quantities);
         saveQuantityOptions(state.quantities);
       }
-      if (state.payment_methods && state.payment_methods.length > 0) {
-        setPaymentMethods(state.payment_methods);
-        savePaymentMethods(state.payment_methods);
-      }
       if (state.inline_promo) {
         setInlinePromo(state.inline_promo);
         saveInlinePromo(state.inline_promo);
@@ -293,7 +281,6 @@ export default function App() {
       if (type === 'settings_updated') setStoreSettings(loadStoreSettings());
       if (type === 'categories_updated') setCategories(loadCategories());
       if (type === 'quantities_updated') setQuantityOptions(loadQuantityOptions());
-      if (type === 'payment_methods_updated') setPaymentMethods(loadPaymentMethods());
       if (type === 'inline_promo_updated') setInlinePromo(loadInlinePromo());
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -374,12 +361,24 @@ export default function App() {
   }, [cart]);
 
   const visibleProducts = useMemo(() => {
-    const base =
+    const rawBase =
       activeRoute === 'offers'
-        ? [COMBO_OFFER_PRODUCT, ...products.filter((p) => p.discountPercent || p.isSpicy)]
+        ? [
+            COMBO_OFFER_PRODUCT,
+            ...products.filter(
+              (p) => p.id !== COMBO_OFFER_PRODUCT.id && (p.discountPercent || p.isSpicy)
+            ),
+          ]
         : activeRoute === 'favorites'
         ? products.filter((p) => favorites.includes(p.id))
         : products;
+
+    const seenIds = new Set<string>();
+    const base = rawBase.filter((p) => {
+      if (seenIds.has(p.id)) return false;
+      seenIds.add(p.id);
+      return true;
+    });
 
     const q = searchQuery.trim().toLowerCase();
     return base.filter((product) => {
@@ -459,12 +458,6 @@ export default function App() {
     setQuantityOptions(next);
     saveQuantityOptions(next);
     void saveRemoteSiteState('quantities', next, authSession?.accessToken);
-  };
-
-  const handleSavePaymentMethods = (next: PaymentMethodConfig[]) => {
-    setPaymentMethods(next);
-    savePaymentMethods(next);
-    void saveRemoteSiteState('payment_methods', next, authSession?.accessToken);
   };
 
   const handleSaveInlinePromo = (next: InlinePromoConfig) => {
@@ -575,7 +568,7 @@ export default function App() {
     phone: string;
     city: string;
     address: string;
-    paymentMethod: PaymentMethod;
+    paymentMethod: FulfillmentMethod;
     notes: string;
   }): Promise<Order> => {
     if (!isStoreOpenNow(storeSettings)) {
@@ -584,7 +577,13 @@ export default function App() {
       );
     }
     const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+    const isDelivery = payload.paymentMethod === 'delivery';
+    const freeThreshold = storeSettings.freeShippingThreshold;
+    const flatFee = storeSettings.shippingFee;
+    const shippingFee =
+      !isDelivery || flatFee === 0 || (freeThreshold > 0 && subtotal >= freeThreshold)
+        ? 0
+        : flatFee;
     const total = subtotal + shippingFee;
 
     const order: Order = {
@@ -876,8 +875,6 @@ export default function App() {
               onSaveBanners={handleSaveBanners}
               onSaveCategories={handleSaveCategories}
               onSaveQuantityOptions={handleSaveQuantityOptions}
-              paymentMethods={paymentMethods}
-              onSavePaymentMethods={handleSavePaymentMethods}
               onSaveInlinePromo={handleSaveInlinePromo}
               onSaveStoreSettings={handleSaveStoreSettings}
               onBackToStore={() => handleNavigate('store', 'top')}
@@ -981,7 +978,6 @@ export default function App() {
       <CartDrawer
         isOpen={cartOpen}
         items={cart}
-        paymentMethods={paymentMethods}
         storeSettings={storeSettings}
         storeOpen={storeOpen}
         onStoreClosedClick={showClosedToast}
@@ -998,7 +994,6 @@ export default function App() {
       <OrderTrackingModal
         isOpen={trackingOpen}
         initialOrderId={trackingOrderId}
-        paymentMethods={paymentMethods}
         onClose={() => setTrackingOpen(false)}
       />
 

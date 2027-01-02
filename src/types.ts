@@ -74,6 +74,8 @@ export interface StoreSettings {
   openingTime: string; // 24h HH:MM format (e.g. "12:00")
   closingTime: string; // 24h HH:MM format (e.g. "02:00")
   closedMessage: string; // Shown to customers outside working hours
+  freeShippingThreshold: number; // Order subtotal needed for free delivery (0 disables free shipping promo)
+  shippingFee: number; // Standard delivery fee in EGP (0 makes delivery free for all orders)
 }
 
 export interface Product {
@@ -106,6 +108,62 @@ export interface CartItem {
 }
 
 export type OrderStatus = 'pending' | 'preparing' | 'shipped' | 'completed' | 'cancelled';
+
+export type FulfillmentMethod = 'dine_in' | 'takeaway' | 'delivery';
+
+export const FULFILLMENT_META: Record<
+  FulfillmentMethod,
+  { label: string; shortLabel: string; description: string }
+> = {
+  dine_in: {
+    label: 'من المحل',
+    shortLabel: 'من المحل',
+    description: 'استلام الطلب من المحل',
+  },
+  takeaway: {
+    label: 'سفره',
+    shortLabel: 'سفره',
+    description: 'تجهيز سفرة في المحل',
+  },
+  delivery: {
+    label: 'توصيل',
+    shortLabel: 'توصيل',
+    description: 'توصيل الطلب إلى عنوانك',
+  },
+};
+
+export function formatGuestCount(count: number): string {
+  const n = Math.max(1, Math.min(50, Math.round(count)));
+  if (n === 1) return 'فرد واحد';
+  if (n === 2) return 'فردين';
+  if (n <= 10) return `${n} أفراد`;
+  return `${n} فرداً`;
+}
+
+export function extractGuestCountLabel(order?: {
+  paymentMethod?: string;
+  address?: string;
+  city?: string;
+}): string | null {
+  if (!order) return null;
+  if (order.paymentMethod !== 'takeaway') return null;
+  const raw = (order.address || order.city || '').trim();
+  const match = raw.match(/عدد الأفراد:\s*(.+)$/);
+  if (match && match[1]) return match[1].trim();
+  if (raw.includes('فرد')) return raw;
+  return null;
+}
+
+export function getFulfillmentLabel(method?: string): string {
+  if (method === 'dine_in') return FULFILLMENT_META.dine_in.label;
+  if (method === 'takeaway') return FULFILLMENT_META.takeaway.label;
+  if (method === 'delivery') return FULFILLMENT_META.delivery.label;
+  if (method === 'cod') return 'توصيل';
+  if (method === 'instapay') return 'إنستا باي (طلب سابق)';
+  if (method === 'vodafone_cash') return 'فودافون كاش (طلب سابق)';
+  if (method === 'bank_transfer') return 'تحويل بنكي (طلب سابق)';
+  return FULFILLMENT_META.delivery.label;
+}
 
 export type PaymentMethod = string;
 

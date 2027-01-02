@@ -382,17 +382,25 @@
     visibility: hidden;
   }
   .hs-print-overlay,
-  .hs-print-overlay * {
+  .hs-print-overlay *,
+  .hs-qr-print-wrap,
+  .hs-qr-print-wrap * {
     visibility: visible;
   }
-  .hs-print-overlay {
+  .hs-print-overlay,
+  .hs-qr-print-wrap {
     position: fixed !important;
     inset: 0 !important;
     background: #ffffff !important;
     padding: 0 !important;
     display: flex !important;
-    align-items: flex-start !important;
+    align-items: center !important;
     justify-content: center !important;
+  }
+  .hs-qr-print-sheet {
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .hs-print-sheet {
     box-shadow: none !important;

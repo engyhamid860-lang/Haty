@@ -1,6 +1,12 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
-import { ORDER_STATUS_META, Order, StoreSettings } from '../types';
+import {
+  ORDER_STATUS_META,
+  Order,
+  StoreSettings,
+  extractGuestCountLabel,
+  getFulfillmentLabel,
+} from '../types';
 import { formatArabicDate, formatCurrency } from '../lib/storage';
 
 interface ReceiptPrintModalProps {
@@ -8,12 +14,6 @@ interface ReceiptPrintModalProps {
   storeSettings: StoreSettings;
   onClose: () => void;
 }
-
-const PAYMENT_LABELS: Record<Order['paymentMethod'], string> = {
-  cod: 'الدفع عند الاستلام',
-  card: 'بطاقة بنكية',
-  bank_transfer: 'محفظة / إنستاباي',
-};
 
 export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
   order,
@@ -83,15 +83,23 @@ export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
               </strong>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#6B4E4A]">العنوان:</span>
-              <span className="text-left text-[#1A0709]">
-                {order.city} — {order.address}
-              </span>
+              <span className="text-[#6B4E4A]">الاستلام:</span>
+              <span className="font-bold text-[#1A0709]">{getFulfillmentLabel(order.paymentMethod)}</span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-[#6B4E4A]">الدفع:</span>
-              <span className="text-[#1A0709]">{PAYMENT_LABELS[order.paymentMethod] || 'عند الاستلام'}</span>
-            </div>
+            {extractGuestCountLabel(order) && (
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6B4E4A]">عدد الأفراد:</span>
+                <strong className="text-[#7A1818]">{extractGuestCountLabel(order)}</strong>
+              </div>
+            )}
+            {(order.paymentMethod === 'delivery' || order.paymentMethod === 'cod') && (
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6B4E4A]">العنوان:</span>
+                <span className="text-left text-[#1A0709]">
+                  {order.city} — {order.address}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between gap-2">
               <span className="text-[#6B4E4A]">الحالة:</span>
               <span className="font-bold text-[#7A1818]">{ORDER_STATUS_META[order.status].label}</span>

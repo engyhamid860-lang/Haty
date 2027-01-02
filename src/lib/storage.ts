@@ -651,6 +651,18 @@ export async function fetchRemoteSiteState(): Promise<{
             typeof s.logoImage === 'string' && s.logoImage.trim()
               ? normalizeAssetUrl(s.logoImage)
               : DEFAULT_STORE_SETTINGS.logoImage,
+          freeShippingThreshold:
+            typeof s.freeShippingThreshold === 'number' &&
+            Number.isFinite(s.freeShippingThreshold) &&
+            s.freeShippingThreshold >= 0
+              ? s.freeShippingThreshold
+              : DEFAULT_STORE_SETTINGS.freeShippingThreshold,
+          shippingFee:
+            typeof s.shippingFee === 'number' &&
+            Number.isFinite(s.shippingFee) &&
+            s.shippingFee >= 0
+              ? s.shippingFee
+              : DEFAULT_STORE_SETTINGS.shippingFee,
         };
       } else if (k === 'categories' && Array.isArray(v)) {
         state.categories = v.map((cat: CategoryItem) => ({
@@ -852,6 +864,18 @@ export function loadStoreSettings(): StoreSettings {
       closedMessage: typeof parsed?.closedMessage === 'string' && parsed.closedMessage.trim()
         ? parsed.closedMessage
         : DEFAULT_STORE_SETTINGS.closedMessage,
+      freeShippingThreshold:
+        typeof parsed?.freeShippingThreshold === 'number' &&
+        Number.isFinite(parsed.freeShippingThreshold) &&
+        parsed.freeShippingThreshold >= 0
+          ? parsed.freeShippingThreshold
+          : DEFAULT_STORE_SETTINGS.freeShippingThreshold,
+      shippingFee:
+        typeof parsed?.shippingFee === 'number' &&
+        Number.isFinite(parsed.shippingFee) &&
+        parsed.shippingFee >= 0
+          ? parsed.shippingFee
+          : DEFAULT_STORE_SETTINGS.shippingFee,
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;
