@@ -61,6 +61,7 @@ import { DEFAULT_STORE_SETTINGS } from '../data/catalog';
 import { AnimatedFlameIcon, CategoryFoodSvg, GoogleGIcon } from './AnimatedIcons';
 import { ReceiptPrintModal } from './ReceiptPrintModal';
 import { QrCodeGenerator } from './QrCodeGenerator';
+import { AdGallery } from './AdGallery';
 
 interface AdminDashboardProps {
   session: AuthSession;
@@ -101,7 +102,7 @@ interface AdminDashboardProps {
   onBackToStore: () => void;
 }
 
-type AdminTab = 'orders' | 'staff' | 'banners' | 'categories' | 'quantities' | 'settings' | 'products' | 'qr' | 'files';
+type AdminTab = 'orders' | 'staff' | 'banners' | 'categories' | 'quantities' | 'settings' | 'products' | 'qr' | 'ads' | 'files';
 
 const ICON_PRESETS: { key: CategoryIconKey; label: string }[] = [
   { key: 'grills', label: 'المشويات' },
@@ -816,6 +817,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ['settings', 'الإعدادات وتقييم جوجل'],
             ['products', `القائمة (${products.length})`],
             ['qr', 'الباركود (QR)'],
+            ['ads', 'صور الإعلانات'],
             ['files', 'الملفات الأربعة'],
           ] as const
         ).map(([key, label]) => (
@@ -1944,6 +1946,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'qr' && (
         <QrCodeGenerator storeSettings={storeSettings} />
       )}
+
+      {activeTab === 'ads' && <AdGallery />}
 
       {activeTab === 'files' && (
         <div className="rounded-3xl glass-panel p-6 sm:p-8">
