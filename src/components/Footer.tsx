@@ -5,16 +5,25 @@ import { AnimatedFlameIcon, GoogleGIcon } from './AnimatedIcons';
 
 interface FooterProps {
   storeSettings: StoreSettings;
+  hasFloatingCart?: boolean;
   onNavigate: (route: ActiveRoute, sectionId?: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ storeSettings, onNavigate }) => {
+export const Footer: React.FC<FooterProps> = ({
+  storeSettings,
+  hasFloatingCart = false,
+  onNavigate,
+}) => {
   const parts = storeSettings.storeName.trim().split(/\s+/);
-  const first = parts[0] || 'حياتي';
+  const first = parts[0] || 'حاتي';
   const rest = parts.slice(1).join(' ');
 
   return (
-    <footer className="border-t border-[#FAF3EC]/[0.09] bg-[#130405]/85 pb-24 md:pb-0">
+    <footer
+      className={`border-t border-[#FAF3EC]/[0.09] bg-[#130405]/85 ${
+        hasFloatingCart ? 'pb-40 md:pb-20' : 'pb-24 md:pb-0'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           {storeSettings.logoImage ? (

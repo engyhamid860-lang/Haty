@@ -52,7 +52,13 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
 const assetUrl = (path: string) =>
   `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
 
-export const HERO_COMBO_IMAGE = assetUrl('src/assets/images/hero_spicy_combo_1798687096711.jpg');
+export const MIXED_GRILLS_IMAGE = assetUrl('src/assets/images/egyptian_mixed_grills_1798774963438.jpg');
+export const GRILL_MEAL_IMAGE = assetUrl('src/assets/images/egyptian_grill_meal_1798774964150.jpg');
+export const CLAY_TAJINE_IMAGE = assetUrl('src/assets/images/egyptian_clay_tajine_1798774964306.jpg');
+export const KOFTA_SANDWICH_IMAGE = assetUrl('src/assets/images/egyptian_kofta_sandwich_1798774964785.jpg');
+export const FAMILY_TRAY_IMAGE = assetUrl('src/assets/images/egyptian_family_tray_1798774965475.jpg');
+export const GRILLED_CHICKEN_IMAGE = assetUrl('src/assets/images/egyptian_grilled_chicken_1798774965334.jpg');
+export const HERO_COMBO_IMAGE = FAMILY_TRAY_IMAGE;
 
 export const DEFAULT_CATEGORIES: CategoryItem[] = [
   { id: 'grills', label: 'المشويات', iconKey: 'grills' },
@@ -77,47 +83,49 @@ export const DEFAULT_QUANTITY_OPTIONS: QuantityOption[] = [
 
 export const DEFAULT_INLINE_PROMO: InlinePromoConfig = {
   enabled: true,
-  kicker: 'عرض خاص لفترة محدودة',
-  title: 'كومبو البرجر الحار · خصم 20%',
-  subtitle: 'برجر حار + بطاطس مقرمشة + مشروب بارد',
+  kicker: 'عرض العائلة الخاص',
+  title: 'صينية المشويات الملكية · خصم 15%',
+  subtitle: 'كفتة وريش وفراخ وحمام محشي مع أرز بسمتي وسلطات',
   ctaText: 'اطلب العرض',
-  image: HERO_COMBO_IMAGE,
-  linkedProductId: 'hs-spicy-combo',
+  image: FAMILY_TRAY_IMAGE,
+  linkedProductId: 'hs-family-tray',
 };
 
-const BURGER_ADDONS: AddonOption[] = [
-  { id: 'cheese', label: 'إضافة جبن شيدر', price: 25 },
-  { id: 'patty', label: 'قطعة لحم إضافية', price: 65 },
-  { id: 'sauce', label: 'صوص حياتي الخاص', price: 15 },
+const GRILL_ADDONS: AddonOption[] = [
+  { id: 'tahini', label: 'سلطة طحينة إضافية', price: 20 },
+  { id: 'baladi-salad', label: 'سلطة بلدي طازجة', price: 20 },
+  { id: 'bread', label: 'عيش بلدي ساخن (4 أرغفة)', price: 15 },
+];
+
+const MEAL_ADDONS: AddonOption[] = [
+  { id: 'basmati', label: 'أرز بسمتي بالزعفران إضافي', price: 35 },
+  { id: 'tahini', label: 'سلطة طحينة كريمية', price: 20 },
+  { id: 'pickles', label: 'مخلل بلدي مشكّل', price: 15 },
+];
+
+const TAJINE_ADDONS: AddonOption[] = [
+  { id: 'vermicelli-rice', label: 'أرز بالشعرية', price: 30 },
+  { id: 'bread', label: 'عيش بلدي ساخن', price: 15 },
+  { id: 'spicy-oil', label: 'شطة زيت حارة', price: 10 },
+];
+
+const SANDWICH_ADDONS: AddonOption[] = [
+  { id: 'extra-tahini', label: 'صوص طحينة إضافي', price: 10 },
+  { id: 'pickles', label: 'مخلل لفت وخيار', price: 10 },
+  { id: 'spicy', label: 'شطة بلدي حارة', price: 5 },
 ];
 
 const CHICKEN_ADDONS: AddonOption[] = [
-  { id: 'cheese', label: 'إضافة جبن شيدر', price: 25 },
-  { id: 'jalapeno', label: 'شرائح هلابينو حارة', price: 15 },
-  { id: 'sauce', label: 'صوص سبايسي إضافي', price: 15 },
-];
-
-const PIZZA_ADDONS: AddonOption[] = [
-  { id: 'extra-mozz', label: 'جبن موزاريلا مضاعف', price: 35 },
-  { id: 'truffle', label: 'زيت ترافل وزعتر بري', price: 30 },
-  { id: 'ranch', label: 'صوص رانش جانبي', price: 15 },
-];
-
-const SIDE_ADDONS: AddonOption[] = [
-  { id: 'cheddar-dip', label: 'غموس جبن ساخن', price: 25 },
-  { id: 'spicy-dust', label: 'بهارات حارة مدخنة', price: 10 },
-];
-
-const DRINK_ADDONS: AddonOption[] = [
-  { id: 'lime', label: 'شرائح ليمون ونعناع طازج', price: 10 },
-  { id: 'extra-ice', label: 'ثلج إضافي مع شراب مركز', price: 10 },
+  { id: 'toumeya', label: 'ثومية كريمية إضافية', price: 20 },
+  { id: 'basmati', label: 'أرز بسمتي بالخلطة', price: 35 },
+  { id: 'tahini', label: 'سلطة طحينة', price: 20 },
 ];
 
 export const DEFAULT_GOOGLE_REVIEW_URL =
   'https://www.google.com/search?q=%D8%AD%D8%A7%D8%AA%D9%8A+%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+reviews';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  storeName: 'حياتي الشيخ',
+  storeName: 'حاتي الشيخ',
   logoImage: assetUrl('assets/aistudio/images_334da44e.png'),
   googleReviewUrl: DEFAULT_GOOGLE_REVIEW_URL,
   whatsappNumber: '01000000000',
@@ -129,151 +137,157 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
 
 export const INITIAL_BANNERS: BannerSlide[] = [
   {
-    id: 'bn-spicy-combo',
-    kicker: 'عرض لفترة محدودة',
-    title: 'كومبو البرجر',
-    highlight: 'الحار',
-    subtitle: 'برجر حار + بطاطس مقرمشة + مشروب بارد مثلج',
-    badgeText: 'خصم 20%',
+    id: 'bn-mixed-grills',
+    kicker: 'على الفحم مباشرة',
+    title: 'مشويات',
+    highlight: 'حاتي الشيخ',
+    subtitle: 'كفتة وريش وكباب وشيش طاووق مشوي على الفحم يومياً',
+    badgeText: 'الأكثر طلباً',
     ctaText: 'اطلب الآن',
-    image: HERO_COMBO_IMAGE,
-    linkedProductId: 'hs-spicy-combo',
+    image: MIXED_GRILLS_IMAGE,
+    linkedProductId: 'hs-mixed-grills',
   },
   {
-    id: 'bn-double-beef',
-    kicker: 'الأكثر مبيعاً',
-    title: 'دبل بيف',
-    highlight: 'سماش',
-    subtitle: 'شريحتا لحم أنجوس مع جبن شيدر ثلاثي وبصل مكرمل',
+    id: 'bn-family-tray',
+    kicker: 'عرض العائلة',
+    title: 'صينية المشويات',
+    highlight: 'الملكية',
+    subtitle: 'تشكيلة فاخرة للعائلة مع الأرز البسمتي والسلطات والطحينة',
+    badgeText: 'خصم 15%',
+    ctaText: 'اطلب العرض',
+    image: FAMILY_TRAY_IMAGE,
+    linkedProductId: 'hs-family-tray',
+  },
+  {
+    id: 'bn-clay-tajine',
+    kicker: 'في الفخار البلدي',
+    title: 'طاجن لحمة',
+    highlight: 'بالبصل',
+    subtitle: 'مطهوة ببطء في الفخار بالتوابل المصرية الأصيلة',
     badgeText: 'طازج يومياً',
     ctaText: 'جرّبه الآن',
-    image: assetUrl('src/assets/images/food_double_beef_1798687096970.jpg'),
-    linkedProductId: 'hs-double-beef',
-  },
-  {
-    id: 'bn-pizza-night',
-    kicker: 'مخبوزة على الحطب',
-    title: 'بيتزا بيبروني',
-    highlight: 'الإيطالية',
-    subtitle: 'عجينة مخمرة 48 ساعة مع موزاريلا طازجة وريحان',
-    badgeText: 'خصم 15%',
-    ctaText: 'اطلبها الآن',
-    image: assetUrl('src/assets/images/food_artisan_pizza_1798687098039.jpg'),
-    linkedProductId: 'hs-pepperoni-pizza',
+    image: CLAY_TAJINE_IMAGE,
+    linkedProductId: 'hs-beef-tajine',
   },
 ];
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
-    id: 'hs-cheese-burger',
-    name: 'تشيز برجر كلاسيك',
-    category: 'burgers',
-    categoryLabel: 'برجر',
-    price: 165,
-    unit: 'ساندوتش',
+    id: 'hs-mixed-grills',
+    name: 'مشويات مشكّلة على الفحم',
+    category: 'grills',
+    categoryLabel: 'المشويات',
+    price: 220,
+    unit: 'ربع كيلو',
     description:
-      'شريحة لحم أنجوس مشوية على اللهب مع جبن الشيدر الذائب وخس طازج وطماطم ومخلل وصوص حياتي الخاص داخل خبز بريوش بالسمسم.',
-    ingredients: 'لحم أنجوس · جبن شيدر · خس طازج · صوص خاص',
-    image: assetUrl('src/assets/images/food_cheese_burger_1798687096442.jpg'),
+      'تشكيلة حاتي الشيخ المميزة من الكفتة الضاني والريش والكباب والشيش طاووق المشوي على الفحم، تُقدّم مع العيش البلدي والخضار المشوي.',
+    ingredients: 'كفتة ضاني · كباب · ريش · شيش طاووق',
+    image: MIXED_GRILLS_IMAGE,
     inStock: true,
     isPopular: true,
-    availableAddons: BURGER_ADDONS,
+    showQuantityOptions: true,
+    availableAddons: GRILL_ADDONS,
   },
   {
-    id: 'hs-spicy-chicken',
-    name: 'سبايسي تشيكن برجر',
-    category: 'chicken',
-    categoryLabel: 'دجاج',
-    price: 185,
-    unit: 'ساندوتش',
+    id: 'hs-grill-meal',
+    name: 'وجبة كفتة وشيش طاووق',
+    category: 'meals',
+    categoryLabel: 'الوجبات',
+    price: 195,
+    unit: 'وجبة متكاملة',
     description:
-      'قطعة دجاج مقرمشة متبّلة بتوليفة الفلفل المدخن مع خس مقرمش وطماطم ومخلل وصوص أيولي حار يمنحك قرمشة مثالية ونكهة لا تُنسى.',
-    ingredients: 'دجاج مقرمش حار · شيدر · مخلل · صوص سبايسي',
-    image: assetUrl('src/assets/images/food_spicy_chicken_1798687096658.jpg'),
+      'أسياخ كفتة مشوية مع قطع شيش طاووق متبّلة فوق أرز بسمتي ذهبي بالزعفران، تُقدّم مع طحينة وسلطة بلدي وعيش ساخن.',
+    ingredients: 'كفتة مشوية · شيش طاووق · أرز بسمتي · طحينة',
+    image: GRILL_MEAL_IMAGE,
+    inStock: true,
+    isPopular: true,
+    showQuantityOptions: false,
+    availableAddons: MEAL_ADDONS,
+  },
+  {
+    id: 'hs-beef-tajine',
+    name: 'طاجن لحمة بالبصل المكرمل',
+    category: 'tajines',
+    categoryLabel: 'الطواجن',
+    price: 210,
+    unit: 'طاجن فخار',
+    description:
+      'قطع لحم طرية مطهوة ببطء في الفخار البلدي مع بصل قاورما مكرمل وصوص طماطم متبّل بالتوابل الشرقية.',
+    ingredients: 'لحم بلدي · بصل مكرمل · توابل شرقية · فخار',
+    image: CLAY_TAJINE_IMAGE,
     inStock: true,
     isSpicy: true,
     isPopular: true,
-    availableAddons: CHICKEN_ADDONS,
+    showQuantityOptions: false,
+    availableAddons: TAJINE_ADDONS,
   },
   {
-    id: 'hs-double-beef',
-    name: 'دبل بيف سماش',
-    category: 'burgers',
-    categoryLabel: 'برجر',
-    price: 225,
-    unit: 'ساندوتش دبل',
+    id: 'hs-kofta-sandwich',
+    name: 'سندوتش كفتة حاتي بالطحينة',
+    category: 'sandwiches',
+    categoryLabel: 'السندوشات',
+    price: 75,
+    unit: 'ساندوتش',
     description:
-      'شريحتان من لحم السماش المحمّر بحواف مقرمشة مع ثلاث طبقات جبن شيدر ذائب وبصل مكرمل وصوص مدخن في خبز بريوش دافئ.',
-    ingredients: 'شريحتا لحم سماش · شيدر مضاعف · بصل مكرمل',
-    image: assetUrl('src/assets/images/food_double_beef_1798687096970.jpg'),
+      'أصابع كفتة مشوية على الفحم داخل عيش بلدي أو فينو بالسمسم مع بقدونس وطماطم ومخلل لفت وصوص طحينة كريمي.',
+    ingredients: 'كفتة فحم · طحينة · بقدونس · مخلل بلدي',
+    image: KOFTA_SANDWICH_IMAGE,
     inStock: true,
     isPopular: true,
-    availableAddons: BURGER_ADDONS,
+    showQuantityOptions: false,
+    availableAddons: SANDWICH_ADDONS,
   },
   {
-    id: 'hs-pepperoni-pizza',
-    name: 'بيتزا بيبروني بالحطب',
-    category: 'pizza',
-    categoryLabel: 'بيتزا',
-    price: 260,
-    unit: 'حجم وسط',
+    id: 'hs-family-tray',
+    name: 'صينية حاتي الشيخ الملكية',
+    category: 'trays',
+    categoryLabel: 'الصواني',
+    price: 950,
+    unit: 'صينية عائلية',
     description:
-      'عجينة مخمّرة ٤٨ ساعة مخبوزة على الحطب مع صلصة طماطم إيطالية وجبن موزاريلا طازج وشرائح بيبروني فاخرة وأوراق ريحان.',
-    ingredients: 'موزاريلا طازجة · بيبروني فاخر · ريحان · عجينة حطب',
-    image: assetUrl('src/assets/images/food_artisan_pizza_1798687098039.jpg'),
+      'صينية عائلية فاخرة تضم كفتة وريش ضاني وطرب وحمام محشي وفراخ مشوية وحواوشي على أرز بسمتي بالمكسرات مع الطحينة والسلطات.',
+    ingredients: 'كفتة · ريش · حمام محشي · فراخ مشوية · حواوشي',
+    image: FAMILY_TRAY_IMAGE,
     inStock: true,
-    isSpicy: true,
     isPopular: true,
     discountPercent: 15,
-    availableAddons: PIZZA_ADDONS,
+    showQuantityOptions: false,
+    availableAddons: GRILL_ADDONS,
   },
   {
-    id: 'hs-cheddar-fries',
-    name: 'بطاطس شيدر مقرمشة',
-    category: 'fries',
-    categoryLabel: 'بطاطس',
-    price: 75,
-    unit: 'حصة واحدة',
+    id: 'hs-grilled-chicken',
+    name: 'فراخ مشوية على الفحم',
+    category: 'chicken',
+    categoryLabel: 'الفراخ',
+    price: 290,
+    unit: 'فرخة كاملة',
     description:
-      'أصابع بطاطس ذهبية متبّلة بالأعشاب مغطاة بصوص جبن الشيدر الساخن مع غموس خاص من اختيارك.',
-    ingredients: 'بطاطس طازجة · جبن شيدر ذائب · أعشاب',
-    image: assetUrl('src/assets/images/food_crispy_fries_1798687097642.jpg'),
+      'دجاجة كاملة متبّلة بخلطة حاتي السرية ومشوية على الفحم حتى القرمشة الذهبية، تُقدّم مع أرز بسمتي وثومية وليمون مشوي.',
+    ingredients: 'فراخ طازجة · تتبيلة حاتي · أرز بسمتي · ثومية',
+    image: GRILLED_CHICKEN_IMAGE,
     inStock: true,
     isPopular: true,
-    availableAddons: SIDE_ADDONS,
-  },
-  {
-    id: 'hs-iced-cola',
-    name: 'مشروب حياتي المنعش',
-    category: 'drinks',
-    categoryLabel: 'مشروبات',
-    price: 45,
-    unit: 'كوب مثلج',
-    description:
-      'مشروب غازي بارد يُقدّم مع ثلج مجروش وشريحة ليمون طازجة ونعناع منعش ليكمل وجبتك.',
-    ingredients: 'كولا فاخرة · ثلج مجروش · ليمون طازج',
-    inStock: true,
-    isDrinkIllustration: true,
-    availableAddons: DRINK_ADDONS,
+    showQuantityOptions: false,
+    availableAddons: CHICKEN_ADDONS,
   },
 ];
 
 export const COMBO_OFFER_PRODUCT: Product = {
-  id: 'hs-spicy-combo',
-  name: 'كومبو البرجر الحار',
-  category: 'burgers',
+  id: 'hs-family-tray',
+  name: 'صينية حاتي الشيخ الملكية',
+  category: 'trays',
   categoryLabel: 'عروض خاصة',
-  price: 245,
-  unit: 'وجبة متكاملة',
+  price: 950,
+  unit: 'صينية عائلية',
   description:
-    'عرض لفترة محدودة بخصم 20%: برجر حار مشوي على اللهب بالهلابينو والشيدر مع بطاطس مقرمشة ومشروب بارد مثلج.',
-  ingredients: 'برجر حار · بطاطس ذهبية · مشروب بارد مثلج',
-  image: HERO_COMBO_IMAGE,
+    'عرض العائلة بخصم 15%: تشكيلة فاخرة من الكفتة والريش والطرب والحمام المحشي والفراخ المشوية والحواوشي فوق أرز بسمتي بالمكسرات مع الطحينة والسلطات.',
+  ingredients: 'كفتة · ريش · حمام محشي · فراخ مشوية · حواوشي',
+  image: FAMILY_TRAY_IMAGE,
   inStock: true,
-  isSpicy: true,
   isPopular: true,
-  discountPercent: 20,
-  availableAddons: BURGER_ADDONS,
+  discountPercent: 15,
+  showQuantityOptions: false,
+  availableAddons: GRILL_ADDONS,
 };
 
 export const INITIAL_ORDERS: Order[] = [
@@ -284,28 +298,28 @@ export const INITIAL_ORDERS: Order[] = [
     city: 'القاهرة',
     address: 'التجمع الخامس، شارع التسعين الشمالي، شقة 6',
     paymentMethod: 'cod',
-    notes: 'بدون بصل في الساندوتش الأول',
+    notes: 'طحينة إضافية مع الطلب',
     items: [
       {
-        productId: 'hs-spicy-combo',
-        name: 'كومبو البرجر الحار',
-        sizeLabel: 'كبير',
-        addons: ['إضافة جبن شيدر', 'صوص حياتي الخاص'],
-        price: 335,
+        productId: 'hs-mixed-grills',
+        name: 'مشويات مشكّلة على الفحم',
+        sizeLabel: 'نصف كيلو',
+        addons: ['سلطة طحينة إضافية', 'عيش بلدي ساخن (4 أرغفة)'],
+        price: 375,
         quantity: 1,
       },
       {
-        productId: 'hs-cheddar-fries',
-        name: 'بطاطس شيدر مقرمشة',
-        sizeLabel: 'عادي',
+        productId: 'hs-kofta-sandwich',
+        name: 'سندوتش كفتة حاتي بالطحينة',
+        sizeLabel: 'ساندوتش',
         addons: [],
         price: 75,
         quantity: 1,
       },
     ],
-    subtotal: 410,
+    subtotal: 450,
     shippingFee: 35,
-    total: 445,
+    total: 485,
     status: 'pending',
     createdAt: '2026-12-30T18:55:00.000Z',
   },

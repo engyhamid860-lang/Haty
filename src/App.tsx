@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Clock, X } from 'lucide-react';
+import { Bell, ChevronLeft, Clock, ShoppingBag, X } from 'lucide-react';
 import {
   ActiveRoute,
   AddonOption,
@@ -31,6 +31,7 @@ import {
   fetchRemoteOrders,
   fetchRemoteSiteState,
   fetchStaffAccounts,
+  formatCurrency,
   formatTimeArabic12h,
   generateOrderId,
   isStoreOpenNow,
@@ -206,6 +207,12 @@ export default function App() {
   }, [storeSettings.logoImage]);
 
   useEffect(() => {
+    if (storeSettings.storeName.trim()) {
+      document.title = `${storeSettings.storeName} — أصالة المشويات والطعم الشرقي`;
+    }
+  }, [storeSettings.storeName]);
+
+  useEffect(() => {
     const unlock = () => {
       unlockOrderAudio();
     };
@@ -345,6 +352,18 @@ export default function App() {
   }, [activeRoute, authSession?.accessToken, authSession?.role, soundEnabled]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const cartSummaryText = useMemo(
+    () =>
+      cart
+        .map((item) =>
+          item.quantity > 1 ? `${item.quantity}× ${item.product.name}` : item.product.name
+        )
+        .join(' · '),
+    [cart]
+  );
+  const showFloatingCart =
+    activeRoute !== 'admin' && activeRoute !== 'staff' && cart.length > 0 && !cartOpen;
 
   const cartQuantities = useMemo(() => {
     const map: Record<string, number> = {};
@@ -395,7 +414,7 @@ export default function App() {
   };
 
   const handleBannerClick = (slide: BannerSlide) => {
-    if (slide.linkedProductId === 'hs-spicy-combo') {
+    if (slide.linkedProductId === 'hs-family-tray' || slide.linkedProductId === 'hs-spicy-combo') {
       setSelectedProduct(COMBO_OFFER_PRODUCT);
       return;
     }
@@ -455,7 +474,7 @@ export default function App() {
   };
 
   const handleOpenInlinePromo = () => {
-    if (inlinePromo.linkedProductId === 'hs-spicy-combo') {
+    if (inlinePromo.linkedProductId === 'hs-family-tray' || inlinePromo.linkedProductId === 'hs-spicy-combo') {
       setSelectedProduct(COMBO_OFFER_PRODUCT);
       return;
     }
@@ -930,6 +949,7 @@ export default function App() {
 
       <Footer
         storeSettings={storeSettings}
+        hasFloatingCart={showFloatingCart}
         onNavigate={handleNavigate}
       />
 
@@ -982,11 +1002,46 @@ export default function App() {
         onClose={() => setTrackingOpen(false)}
       />
 
+      {showFloatingCart && (
+        <div
+          role="region"
+          aria-label="ملخص الطلبات المختارة"
+          className="fixed bottom-[82px] md:bottom-5 inset-x-4 z-[38] flex justify-center pointer-events-none"
+        >
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="pointer-events-auto w-full max-w-md rounded-2xl bg-[#2A090C]/95 backdrop-blur-md border border-[#D9B372]/55 shadow-2xl px-3.5 py-2.5 flex items-center gap-3 text-right cursor-pointer transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99] anim-fade-up"
+          >
+            <div className="relative w-9 h-9 rounded-full bg-[#D9B372] text-[#240608] flex items-center justify-center shrink-0 shadow-sm">
+              <ShoppingBag className="w-4 h-4" />
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FAF3EC] text-[#240608] text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none border border-[#240608]/20">
+                {cartCount}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-[#FAF3EC] truncate leading-snug">
+                {cartSummaryText}
+              </p>
+              <p className="text-[11px] font-semibold text-[#E8CE9A] tabular-nums leading-tight mt-0.5">
+                {cartCount === 1 ? 'طلب واحد' : `${cartCount} طلبات`} · {formatCurrency(cartTotal)}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-0.5 px-3 py-1.5 rounded-full bg-[#D9B372]/20 border border-[#D9B372]/55 text-[11px] font-bold text-[#E8CE9A] shrink-0 whitespace-nowrap">
+              <span>عرض السلة</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        </div>
+      )}
+
       {closedToastOpen && activeRoute !== 'admin' && activeRoute !== 'staff' && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[82px] md:bottom-6 inset-x-4 z-[85] flex justify-center pointer-events-none"
+          className={`fixed ${
+            showFloatingCart ? 'bottom-[152px] md:bottom-[86px]' : 'bottom-[82px] md:bottom-6'
+          } inset-x-4 z-[85] flex justify-center pointer-events-none`}
         >
           <div className="pointer-events-auto max-w-sm w-full rounded-2xl bg-[#2A090C]/95 backdrop-blur-md border border-[#FF948A]/45 shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 anim-fade-up">
             <div className="w-8 h-8 rounded-full bg-[#B82520]/30 border border-[#FF948A]/40 text-[#FFD0CB] flex items-center justify-center shrink-0">

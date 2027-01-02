@@ -1,5 +1,5 @@
 /*
- * حياتي الشيخ — app.js (النسخة المستقلة المكونة من 4 ملفات)
+ * حاتي الشيخ — app.js (النسخة المستقلة المكونة من 4 ملفات)
  * عملة الجنيه المصري (ج.م) · تقييمات خارجية عبر جوجل · متزامنة عبر localStorage + BroadcastChannel.
  */
 const SUPABASE_CONFIG = {
@@ -138,8 +138,9 @@ function writeJson(k, v) {
 
 function getSettings() {
   const s = readJson(SETTINGS_KEY, {});
+  const rawName = typeof s.storeName === "string" ? s.storeName.trim() : "";
   return {
-    storeName: s.storeName || "حياتي الشيخ",
+    storeName: !rawName || rawName === "حياتي الشيخ" ? "حاتي الشيخ" : rawName,
     logoImage: s.logoImage || DEFAULT_LOGO,
     googleReviewUrl: s.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL,
   };
@@ -182,7 +183,7 @@ async function sendToSupabase(order) {
 function applyStoreHeader() {
   const settings = getSettings();
   const parts = String(settings.storeName).trim().split(/\s+/);
-  const nameHtml = `${esc(parts[0] || "حياتي")} <em>${esc(parts.slice(1).join(" "))}</em>`;
+  const nameHtml = `${esc(parts[0] || "حاتي")} <em>${esc(parts.slice(1).join(" "))}</em>`;
   const titleEl = document.getElementById("store-name-title");
   if (titleEl) titleEl.innerHTML = nameHtml;
   const splashNameEl = document.getElementById("splash-store-name");
@@ -402,7 +403,7 @@ function initStorefront() {
           </div>
         </div>
         <label style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;"><span>إضافة جبن شيدر (+25 ج.م)</span><input type="checkbox" id="chk-cheese" ${addCheese ? "checked" : ""} /></label>
-        <label style="display:flex;justify-content:space-between;margin-bottom:14px;font-size:13px;"><span>صوص حياتي الخاص (+15 ج.م)</span><input type="checkbox" id="chk-sauce" ${addSauce ? "checked" : ""} /></label>
+        <label style="display:flex;justify-content:space-between;margin-bottom:14px;font-size:13px;"><span>صوص حاتي الخاص (+15 ج.م)</span><input type="checkbox" id="chk-sauce" ${addSauce ? "checked" : ""} /></label>
         ${
           selectedQty > 0
             ? `<button type="button" id="sheet-go-cart" class="btn-selected" style="width:100%;padding:11px 16px;font-size:13px;">تم الاختيار (${selectedQty}) · افتح السلة لزيادة الكمية</button>`
@@ -430,7 +431,7 @@ function initStorefront() {
         confirmBtn.onclick = () => {
           const addons = [];
           if (addCheese) addons.push("إضافة جبن شيدر");
-          if (addSauce) addons.push("صوص حياتي الخاص");
+          if (addSauce) addons.push("صوص حاتي الخاص");
           addItem(item, activeOpt.id, activeOpt.label, addons, 1, unit);
           draw();
         };
@@ -869,7 +870,7 @@ function initAdmin() {
     settingsForm.onsubmit = (e) => {
       e.preventDefault();
       writeJson(SETTINGS_KEY, {
-        storeName: settingsForm.storeName.value.trim() || "حياتي الشيخ",
+        storeName: settingsForm.storeName.value.trim() || "حاتي الشيخ",
         logoImage: settingsForm.logoImage.value.trim() || DEFAULT_LOGO,
         googleReviewUrl: (settingsForm.googleReviewUrl?.value || "").trim() || DEFAULT_GOOGLE_REVIEW_URL,
       });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle2, Copy, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   CartItem,
@@ -64,12 +64,27 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [sheetAnimatedIn, setSheetAnimatedIn] = useState(false);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
+  const dragMovedRef = useRef(false);
 
   useEffect(() => {
     if (activeMethods.length > 0 && !activeMethods.some((m) => m.id === paymentMethod)) {
       setPaymentMethod(activeMethods[0].id);
     }
   }, [activeMethods, paymentMethod]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setDragY(0);
+      setIsDragging(false);
+      setSheetAnimatedIn(false);
+      dragStartYRef.current = null;
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -92,6 +107,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
 
   const handleClose = () => {
+    setDragY(0);
+    setIsDragging(false);
+    dragStartYRef.current = null;
     onClose();
     window.setTimeout(() => {
       if (step === 'confirmed') {
@@ -99,6 +117,48 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         setConfirmedOrder(null);
       }
     }, 220);
+  };
+
+  const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button[data-close-btn="true"]')) return;
+    setSheetAnimatedIn(true);
+    dragStartYRef.current = e.clientY;
+    dragStartTimeRef.current = Date.now();
+    dragMovedRef.current = false;
+    setIsDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture issues on older mobile webviews
+    }
+  };
+
+  const handleDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    if (Math.abs(delta) > 6) {
+      dragMovedRef.current = true;
+    }
+    setDragY(delta > 0 ? delta : 0);
+  };
+
+  const handleDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    const elapsed = Math.max(1, Date.now() - dragStartTimeRef.current);
+    const velocity = delta / elapsed;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    dragStartYRef.current = null;
+    setIsDragging(false);
+    if (delta > 85 || (delta > 35 && velocity > 0.45)) {
+      handleClose();
+    } else {
+      setDragY(0);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -162,34 +222,63 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       onClick={handleClose}
     >
       <aside
-        className="w-full sm:max-w-[380px] max-h-[86dvh] sm:max-h-full sm:h-full rounded-t-[26px] sm:rounded-none bg-[#1B0608] border-t sm:border-t-0 sm:border-r border-[#D9B372]/25 flex flex-col anim-sheet-up sm:anim-drawer-in"
+        onAnimationEnd={() => setSheetAnimatedIn(true)}
+        style={
+          sheetAnimatedIn
+            ? {
+                transform: `translateY(${dragY}px)`,
+                transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }
+            : undefined
+        }
+        className={`w-full sm:max-w-[380px] max-h-[86dvh] sm:max-h-full sm:h-full rounded-t-[26px] sm:rounded-none overflow-hidden bg-[#1B0608] border-t sm:border-t-0 sm:border-r border-[#D9B372]/25 flex flex-col ${
+          sheetAnimatedIn ? '' : 'anim-sheet-up sm:anim-drawer-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Compact Drag Handle on Mobile */}
+        {/* Single Unified Header + Interactive Drag Handle */}
         <div
-          aria-hidden="true"
-          className="sm:hidden w-10 h-1 rounded-full bg-[#FAF3EC]/35 mx-auto mt-2 shrink-0"
-        />
-
-        {/* Compact Header */}
-        <div className="px-4 h-13 border-b border-[#FAF3EC]/[0.09] flex items-center justify-between shrink-0 bg-[#23080B]/80">
-          <div className="flex items-center gap-2">
-            <AnimatedBagIcon className="w-4 h-4 text-[#D9B372]" />
-            <h2 className="text-sm sm:text-base font-bold text-[#FAF3EC]">
-              {step === 'cart' && 'سلة الطلبات'}
-              {step === 'checkout' && 'إتمام الطلب'}
-              {step === 'confirmed' && 'تم تأكيد طلبك'}
-            </h2>
-          </div>
-
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          className="px-4 pt-2.5 pb-3 border-b border-[#FAF3EC]/[0.09] shrink-0 bg-[#23080B] touch-none select-none cursor-grab active:cursor-grabbing"
+        >
           <button
             type="button"
-            onClick={handleClose}
-            aria-label="إغلاق السلة"
-            className="w-8 h-8 rounded-full bg-[#FAF3EC]/[0.08] hover:bg-[#FAF3EC]/[0.16] text-[#FAF3EC] inline-flex items-center justify-center cursor-pointer"
+            onClick={() => {
+              if (dragMovedRef.current) {
+                dragMovedRef.current = false;
+                return;
+              }
+              handleClose();
+            }}
+            aria-label="سحب أو اضغط لإغلاق السلة"
+            className="sm:hidden flex items-center justify-center w-full pb-2.5 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <span className="w-11 h-1.5 rounded-full bg-[#FAF3EC]/35 hover:bg-[#FAF3EC]/55 transition-colors" />
           </button>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AnimatedBagIcon className="w-4 h-4 text-[#D9B372]" />
+              <h2 className="text-sm sm:text-base font-bold text-[#FAF3EC]">
+                {step === 'cart' && 'سلة الطلبات'}
+                {step === 'checkout' && 'إتمام الطلب'}
+                {step === 'confirmed' && 'تم تأكيد طلبك'}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              data-close-btn="true"
+              onClick={handleClose}
+              aria-label="إغلاق السلة"
+              className="w-8 h-8 rounded-full bg-[#FAF3EC]/[0.08] hover:bg-[#FAF3EC]/[0.16] text-[#FAF3EC] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -203,7 +292,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 وصـل طلبك إلى المطبخ
               </h3>
               <p className="text-xs text-[#C9B3AE] mb-4 leading-relaxed">
-                بدأنا تجهيز طلبك في حياتي الشيخ، ويمكنك متابعة حالته لحظة بلحظة برقم الطلب.
+                بدأنا تجهيز طلبك في حاتي الشيخ، ويمكنك متابعة حالته لحظة بلحظة برقم الطلب.
               </p>
 
               <div className="text-right rounded-2xl glass-panel p-3.5 space-y-2 mb-4 text-xs">

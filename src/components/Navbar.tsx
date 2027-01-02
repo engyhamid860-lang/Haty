@@ -26,7 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenCart,
 }) => {
   const nameParts = storeSettings.storeName.trim().split(/\s+/);
-  const firstWord = nameParts[0] || 'حياتي';
+  const firstWord = nameParts[0] || 'حاتي';
   const restWords = nameParts.slice(1).join(' ');
 
   return (

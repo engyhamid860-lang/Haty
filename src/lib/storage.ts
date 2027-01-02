@@ -24,17 +24,17 @@ import {
 } from '../types';
 
 export const ORDERS_STORAGE_KEY = 'hayati_alsheikh_orders_v4';
-export const PRODUCTS_STORAGE_KEY = 'hayati_alsheikh_products_v4';
-export const BANNERS_STORAGE_KEY = 'hayati_alsheikh_banners_v1';
+export const PRODUCTS_STORAGE_KEY = 'hayati_alsheikh_products_v5';
+export const BANNERS_STORAGE_KEY = 'hayati_alsheikh_banners_v2';
 export const SETTINGS_STORAGE_KEY = 'hayati_alsheikh_settings_v3';
 export const CATEGORIES_STORAGE_KEY = 'hayati_alsheikh_categories_v2';
 export const QUANTITIES_STORAGE_KEY = 'hayati_alsheikh_quantities_v1';
 export const PAYMENT_METHODS_STORAGE_KEY = 'hayati_alsheikh_payment_methods_v1';
 export const LAST_ORDER_ID_KEY = 'hayati_alsheikh_last_order_id_v1';
-export const INLINE_PROMO_STORAGE_KEY = 'hayati_alsheikh_inline_promo_v1';
+export const INLINE_PROMO_STORAGE_KEY = 'hayati_alsheikh_inline_promo_v2';
 export const REVIEWS_STORAGE_KEY = 'hayati_alsheikh_reviews_v1';
 export const FAVORITES_STORAGE_KEY = 'hayati_alsheikh_favorites_v2';
-export const CART_STORAGE_KEY = 'hayati_alsheikh_cart_v4';
+export const CART_STORAGE_KEY = 'hayati_alsheikh_cart_v5';
 const SYNC_CHANNEL_NAME = 'hayati_alsheikh_sync';
 
 export const SUPABASE_PROJECT_URL = 'https://imfyzdpxawlsreoxjzch.supabase.co';
@@ -639,9 +639,14 @@ export async function fetchRemoteSiteState(): Promise<{
         }));
       } else if (k === 'settings' && v && typeof v === 'object') {
         const s = v as Partial<StoreSettings>;
+        const rawName = typeof s.storeName === 'string' ? s.storeName.trim() : '';
         state.settings = {
           ...DEFAULT_STORE_SETTINGS,
           ...s,
+          storeName:
+            !rawName || rawName === 'حياتي الشيخ'
+              ? DEFAULT_STORE_SETTINGS.storeName
+              : rawName,
           logoImage:
             typeof s.logoImage === 'string' && s.logoImage.trim()
               ? normalizeAssetUrl(s.logoImage)
@@ -699,28 +704,36 @@ export async function saveRemoteSiteState(
   }
 }
 
+const LOCAL_ASSET_PATTERN =
+  /(?:^|\/)(src\/assets\/[^?#]+|assets\/aistudio\/[^?#]+|pwa-[^/?#]+\.png|apple-touch-icon\.png)([?#].*)?$/;
+
 export function normalizeAssetUrl(url?: string): string {
   const value = (url || '').trim();
   if (!value) return '';
-  if (
-    value.startsWith('data:') ||
-    value.startsWith('blob:') ||
-    value.startsWith('http://') ||
-    value.startsWith('https://')
-  ) {
+  if (value.startsWith('data:') || value.startsWith('blob:')) {
     return value;
   }
   const base = import.meta.env.BASE_URL || '/';
-  if (base !== '/' && value.startsWith(base)) {
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    try {
+      const parsed = new URL(value);
+      if (/\/src\/assets\/images\/[^/]+$/.test(parsed.pathname)) {
+        const match = parsed.pathname.match(LOCAL_ASSET_PATTERN);
+        if (match) {
+          return `${base}${match[1]}${parsed.search}${parsed.hash}`;
+        }
+      }
+    } catch {
+      // fall through and return original url
+    }
     return value;
   }
-  if (
-    value.startsWith('/src/assets/') ||
-    value.startsWith('/assets/') ||
-    value.startsWith('/pwa-') ||
-    value.startsWith('/apple-touch-icon')
-  ) {
-    return `${base}${value.replace(/^\/+/, '')}`;
+  const match = value.match(LOCAL_ASSET_PATTERN);
+  if (match) {
+    return `${base}${match[1]}${match[2] || ''}`;
+  }
+  if (base !== '/' && value.startsWith(base)) {
+    return value;
   }
   return value;
 }
@@ -812,10 +825,12 @@ export function loadStoreSettings(): StoreSettings {
       return DEFAULT_STORE_SETTINGS;
     }
     const parsed = JSON.parse(raw);
+    const parsedName = typeof parsed?.storeName === 'string' ? parsed.storeName.trim() : '';
     return {
-      storeName: typeof parsed?.storeName === 'string' && parsed.storeName.trim()
-        ? parsed.storeName
-        : DEFAULT_STORE_SETTINGS.storeName,
+      storeName:
+        !parsedName || parsedName === 'حياتي الشيخ'
+          ? DEFAULT_STORE_SETTINGS.storeName
+          : parsedName,
       logoImage: typeof parsed?.logoImage === 'string' && parsed.logoImage.trim()
         ? normalizeAssetUrl(parsed.logoImage)
         : DEFAULT_STORE_SETTINGS.logoImage,

@@ -1,4 +1,4 @@
--- حياتي الشيخ — تحديث نظام الاستاف وصلاحيات المدير (Staff & Admin RLS)
+-- حاتي الشيخ — تحديث نظام الاستاف وصلاحيات المدير (Staff & Admin RLS)
 -- شغّل هذا الكود مرة واحدة داخل Supabase Dashboard → SQL Editor
 
 create table if not exists public.staff_accounts (

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { BannerSlide, CategoryItem, ProductCategory } from '../types';
+import { FAMILY_TRAY_IMAGE } from '../data/catalog';
+import { normalizeAssetUrl } from '../lib/storage';
 import { CategoryFoodSvg } from './AnimatedIcons';
 
 interface HeroBannerProps {
@@ -26,6 +28,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [failedMap, setFailedMap] = useState<Record<string, number>>({});
 
   const safeLength = banners.length;
   const currentIndex = safeLength > 0 ? activeIndex % safeLength : 0;
@@ -61,6 +64,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         >
           {banners.map((slide, idx) => {
             const isActive = idx === currentIndex;
+            const primarySrc = normalizeAssetUrl(slide.image) || FAMILY_TRAY_IMAGE;
+            const failLevel = failedMap[slide.id] || 0;
+            const imgSrc =
+              failLevel === 0 ? primarySrc : failLevel === 1 ? FAMILY_TRAY_IMAGE : '';
             return (
               <div
                 key={slide.id}
@@ -81,12 +88,24 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     : 'opacity-0 scale-[1.03] pointer-events-none z-0'
                 }`}
               >
-                <img
-                  src={slide.image}
-                  alt={slide.title || 'عرض حياتي الشيخ'}
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-center"
-                />
+                {imgSrc && (
+                  <img
+                    key={`${slide.id}-${failLevel}-${imgSrc}`}
+                    src={imgSrc}
+                    alt={slide.title || 'عرض حاتي الشيخ'}
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      setFailedMap((prev) => {
+                        const current = prev[slide.id] || 0;
+                        const nextLevel =
+                          current === 0 && primarySrc !== FAMILY_TRAY_IMAGE ? 1 : 2;
+                        if (current >= nextLevel) return prev;
+                        return { ...prev, [slide.id]: nextLevel };
+                      });
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                  />
+                )}
                 {/* Subtle bottom edge vignette only for crisp button contrast */}
                 <div
                   aria-hidden="true"

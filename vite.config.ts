@@ -19,9 +19,9 @@ export default defineConfig(() => {
         includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: base,
-          name: 'حياتي الشيخ',
-          short_name: 'حياتي الشيخ',
-          description: 'اطلب أشهى المشويات والوجبات من حياتي الشيخ وتتبّع طلبك لحظة بلحظة.',
+          name: 'حاتي الشيخ',
+          short_name: 'حاتي الشيخ',
+          description: 'اطلب أشهى المشويات والوجبات من حاتي الشيخ وتتبّع طلبك لحظة بلحظة.',
           lang: 'ar',
           dir: 'rtl',
           theme_color: '#160506',

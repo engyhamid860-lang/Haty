@@ -395,7 +395,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const cleanLogo = nextLogo.trim() || DEFAULT_STORE_SETTINGS.logoImage;
     setDraftLogo(cleanLogo);
     onSaveStoreSettings({
-      storeName: draftStoreName.trim() || storeSettings.storeName || 'حياتي الشيخ',
+      storeName: draftStoreName.trim() || storeSettings.storeName || 'حاتي الشيخ',
       logoImage: cleanLogo,
       googleReviewUrl:
         draftGoogleReviewUrl.trim() ||
@@ -454,7 +454,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setBnSubtitle('');
     setBnBadge('جديد');
     setBnCta('اطلب الآن');
-    setBnImage(`${import.meta.env.BASE_URL}src/assets/images/hero_spicy_combo_1798687096711.jpg`);
+    setBnImage(`${import.meta.env.BASE_URL}src/assets/images/egyptian_mixed_grills_1798774963438.jpg`);
     setBnLinkedProduct('');
     setShowBannerForm(true);
   };
@@ -503,7 +503,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveSettingsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveStoreSettings({
-      storeName: draftStoreName.trim() || 'حياتي الشيخ',
+      storeName: draftStoreName.trim() || 'حاتي الشيخ',
       logoImage: draftLogo.trim() || DEFAULT_STORE_SETTINGS.logoImage,
       googleReviewUrl: draftGoogleReviewUrl.trim() || DEFAULT_STORE_SETTINGS.googleReviewUrl,
       whatsappNumber: draftWhatsappNumber.trim(),
@@ -546,11 +546,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         description:
           newDescription.trim() ||
           editingProduct.description ||
-          'وجبة طازجة محضّرة عند الطلب في مطبخ حياتي الشيخ.',
+          'وجبة طازجة محضّرة عند الطلب في مطبخ حاتي الشيخ.',
         ingredients:
           newIngredients.trim() ||
           editingProduct.ingredients ||
-          'مكونات طازجة يومياً · صوص حياتي',
+          'مكونات طازجة يومياً · صوص حاتي',
         image: cleanImage,
         inStock: newInStock,
         isSpicy: newSpicy,
@@ -566,8 +566,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         price: Math.round(price),
         unit: newUnit.trim() || 'وجبة',
         description:
-          newDescription.trim() || 'وجبة طازجة محضّرة عند الطلب في مطبخ حياتي الشيخ.',
-        ingredients: newIngredients.trim() || 'مكونات طازجة يومياً · صوص حياتي',
+          newDescription.trim() || 'وجبة طازجة محضّرة عند الطلب في مطبخ حاتي الشيخ.',
+        ingredients: newIngredients.trim() || 'مكونات طازجة يومياً · صوص حاتي',
         image: cleanImage,
         inStock: newInStock,
         isSpicy: newSpicy,
@@ -577,7 +577,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         isDrinkIllustration: false,
         availableAddons: [
           { id: 'cheese', label: 'إضافة جبن شيدر', price: 25 },
-          { id: 'sauce', label: 'صوص حياتي الخاص', price: 15 },
+          { id: 'sauce', label: 'صوص حاتي الخاص', price: 15 },
         ],
       });
     }
@@ -1047,7 +1047,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => setDraftPromo({ ...draftPromo, linkedProductId: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
                 >
-                  <option value="hs-spicy-combo">كومبو البرجر الحار</option>
+                  <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -1133,7 +1133,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   file: 'banner_welcome_haty_1798701488396.jpg',
                   kicker: 'أهلاً بكم',
                   title: 'مرحباً بكم في',
-                  highlight: 'حياتي الشيخ',
+                  highlight: 'حاتي الشيخ',
                   subtitle: 'أشهى المشويات المصرية الطازجة على الفحم يومياً.',
                   badgeText: 'ترحيب',
                   ctaText: 'تصفّح القائمة',
@@ -1164,7 +1164,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   kicker: 'على الفحم مباشرة',
                   title: 'أصالة',
                   highlight: 'المشويات',
-                  subtitle: 'شيش طاووق وكفتة وريش ضاني متبّلة بخلطة حياتي الخاصة.',
+                  subtitle: 'شيش طاووق وكفتة وريش ضاني متبّلة بخلطة حاتي الخاصة.',
                   badgeText: 'الأكثر طلباً',
                   ctaText: 'اطلبها الآن',
                 },
@@ -1180,6 +1180,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         src={imgUrl}
                         alt={`${tpl.title} ${tpl.highlight}`}
                         referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (target.dataset.fallbackUsed) return;
+                          target.dataset.fallbackUsed = '1';
+                          target.src = normalizeAssetUrl(
+                            '/src/assets/images/egyptian_family_tray_1798774965475.jpg'
+                          );
+                        }}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -2577,7 +2585,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="w-full px-3 py-2 rounded-xl bg-[#2A0B0E] border border-white/[0.1] text-xs text-white focus:outline-none focus:border-[#D9B372]"
               >
                 <option value="">بدون ربط</option>
-                <option value="hs-spicy-combo">كومبو البرجر الحار</option>
+                <option value="hs-family-tray">صينية حاتي الشيخ الملكية</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

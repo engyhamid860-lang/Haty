@@ -1,4 +1,4 @@
--- حياتي الشيخ — Supabase Database Schema & Row Level Security (RLS)
+-- حاتي الشيخ — Supabase Database Schema & Row Level Security (RLS)
 -- Project: https://imfyzdpxawlsreoxjzch.supabase.co
 -- شغّل هذا الملف مرة واحدة داخل Supabase Dashboard → SQL Editor
 
@@ -61,7 +61,7 @@ create table if not exists public.banners (
 
 create table if not exists public.store_settings (
   id integer primary key default 1 check (id = 1),
-  store_name text not null default 'حياتي الشيخ',
+  store_name text not null default 'حاتي الشيخ',
   logo_image text not null default '/assets/aistudio/images_334da44e.png',
   google_review_url text not null default '',
   inline_promo jsonb not null default '{}'::jsonb,
@@ -157,6 +157,5 @@ drop policy if exists "public_read_site_state" on public.site_state;
 create policy "public_read_site_state" on public.site_state
   for select using (true);
 
-drop policy if exists "auth_manage_site_state" on public.site_state;
-create policy "auth_manage_site_state" on public.site_state
-  for all to authenticated using (true) with check (true);
+-- Run supabase/staff_schema.sql then supabase/site_state_schema.sql to enable
+-- admin-only write access (public.is_admin()) for site_state and staff roles.

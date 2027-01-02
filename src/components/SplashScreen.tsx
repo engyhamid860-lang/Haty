@@ -26,7 +26,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ storeSettings, onFin
   }, [onFinish]);
 
   const parts = storeSettings.storeName.trim().split(/\s+/);
-  const firstWord = parts[0] || 'حياتي';
+  const firstWord = parts[0] || 'حاتي';
   const restWords = parts.slice(1).join(' ');
 
   return (
